@@ -41,7 +41,7 @@ const firefly = {
 
 ## 2. The Animation Loop
 
-The simulation runs on a loop powered by `requestAnimationFrame`. This method tells the browser "I want to paint a frame" and runs at the display's refresh rate, often **60 frames per second (FPS)**. Movement is calculated per frame rather than per second, so the simulation runs faster on high-refresh displays.
+The simulation runs on a loop powered by `requestAnimationFrame`. This method tells the browser "I want to paint a frame" and runs at the display's refresh rate, often **60 frames per second (FPS)**. Displays differ, so each frame measures the elapsed time as `dt`, in units of one 60 FPS frame: `dt` is 1 at 60Hz and 0.5 at 120Hz. Every movement below is scaled by it, so speed looks the same everywhere. `dt` is capped at 3 so returning to a background tab doesn't cause a jump.
 
 In every frame, we do two things for **every single firefly**:
 1.  **Update**: Calculate new position based on physics.
@@ -54,20 +54,20 @@ In every frame, we do two things for **every single firefly**:
 ### A. Base Drift
 Every frame, we add the base velocity to the position:
 ```javascript
-x = x + (dx * speedMultiplier)
-y = y + (dy * speedMultiplier)
+x = x + (dx * speedMultiplier * dt)
+y = y + (dy * speedMultiplier * dt)
 ```
 This creates the constant, soothing movement.
 
 ### B. Screen Edges
 The two axes behave differently:
--   **Left and right bounce**: if `x < 0` or `x > canvasWidth`, reverse `dx`.
+-   **Left and right bounce**: if `x < 0` or `x > canvasWidth`, place the firefly on the edge and point `dx` and `vx` back inward.
 -   **Top and bottom wrap**: if `y < 0`, set `y = canvasHeight`; if `y > canvasHeight`, set `y = 0`.
 
 ### C. Pulsing (Alpha Channel)
 The glowing effect comes from changing the opacity (`alpha`) over time.
 ```javascript
-alpha += pulseDir * PULSE_SPEED
+alpha += pulseDir * PULSE_SPEED * dt
 if (alpha >= MAX_ALPHA) pulseDir = -1 // Start fading
 if (alpha <= MIN_ALPHA) pulseDir = 1  // Start brightening
 ```
@@ -88,9 +88,10 @@ If the distance is within the `INTERACTION_RADIUS` (160px):
 dx = mouse.x - x
 dy = mouse.y - y
 
-// Move a tiny fraction of that distance (1%)
-x += dx * ATTRACTION_STRENGTH
-y += dy * ATTRACTION_STRENGTH
+// Move a tiny fraction of that distance (1% per 60 FPS frame)
+const strength = 1 - (1 - ATTRACTION_STRENGTH) ** dt
+x += dx * strength
+y += dy * strength
 ```
 This is **Linear Interpolation (Lerp)**. It makes the firefly "lag" behind the mouse, creating a smooth, organic trailing effect.
 
@@ -101,6 +102,7 @@ Fireflies within the same `INTERACTION_RADIUS` are pushed away.
     normX = (x - clickX) / dist
     normY = (y - clickY) / dist
     ```
+    If the click lands exactly on the firefly, `dist` is 0, so a random direction is used instead.
 2.  Set the velocity vector (`vx`, `vy`):
     ```javascript
     vx = normX * REPEL_FORCE * REPEL_MULTIPLIER // 3 * 2
@@ -112,9 +114,16 @@ If we just added velocity, the firefly would fly away forever. We need **frictio
 In every frame:
 ```javascript
 const decay = repelled ? 0.95 : 0.9
-vx *= decay
-vy *= decay
+const remaining = decay ** dt
+const travel = (1 - remaining) / (1 - decay)
+
+x += vx * travel
+y += vy * travel
+vx *= remaining
+vy *= remaining
 ```
+`travel` accounts for the firefly slowing down *during* the frame. At 60 FPS it is exactly 1.
+
 A firefly stops counting as `repelled` once it has travelled past the interaction radius, so it glides at first and then slows quickly. When its speed drops to 0.1 or below, the scatter velocity is no longer applied and the firefly returns to its peaceful drifting state.
 
 ---
@@ -137,7 +146,7 @@ We use the standard 2D Context API (`ctx`).
     
     // The Glow Effect
     ctx.shadowColor = ctx.fillStyle // Same color and opacity
-    ctx.shadowBlur = 8 // Blurs the edges to look like light
+    ctx.shadowBlur = 8 * pixelRatio // Not affected by canvas scaling, so scaled by hand // Blurs the edges to look like light
     
     ctx.fill()
     ```

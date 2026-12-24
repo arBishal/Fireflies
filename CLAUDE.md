@@ -22,8 +22,9 @@ There are no tests or linter. Verify with a build and by looking at it in the br
 
 ## Gotchas
 
-- Motion is per frame, not time-based, so it runs faster on high-refresh displays.
+- Motion is scaled by `dt`, in 60fps frames (1 = 1/60s). Anything new that changes per frame must use it.
+- Simulation coordinates are CSS pixels; the canvas backing store is scaled by `pixelRatio`.
 - Edges: x bounces, y wraps.
-- Move/touch listeners are on `window`, click is on the canvas. `ControlBar` stops propagation so using it doesn't disturb the fireflies; new overlay UI needs the same.
-- Browsers fire a synthetic click after a tap; `touchHandled` in `FirefliesCanvas` stops it scattering twice.
+- Cursor movement is tracked on `window`; clicks and touches are bound to the canvas, so overlay UI doesn't trigger them. `ControlBar` also stops `pointermove`.
+- Browsers fire a synthetic click after a tap; `handleClick` ignores clicks right after a touch.
 - The guides in `docs/` describe behaviour and constants in detail. Update them in the same change when either moves.

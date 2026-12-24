@@ -34,10 +34,12 @@ export function useFireflyPhysics() {
     const mouse = { x: null, y: null }
 
     /**
-     * Updates mouse coordinates on global mouse movement.
-     * @param {MouseEvent} e - The mouse event
+     * Updates mouse coordinates on global pointer movement.
+     * Touch is ignored here because it has its own handlers.
+     * @param {PointerEvent} e - The pointer event
      */
-    const handleMouseMove = (e) => {
+    const handlePointerMove = (e) => {
+        if (e.pointerType === 'touch') return
         mouse.x = e.clientX
         mouse.y = e.clientY
     }
@@ -77,8 +79,10 @@ export function useFireflyPhysics() {
                 const multiplier = FIREFLY_CONFIG.REPEL_MULTIPLIER
 
                 // Normalize direction vector (length 1)
-                const normX = dx / dist
-                const normY = dy / dist
+                // A click dead on the firefly has no direction, so pick a random one
+                const angle = Math.random() * Math.PI * 2
+                const normX = dist > 0 ? dx / dist : Math.cos(angle)
+                const normY = dist > 0 ? dy / dist : Math.sin(angle)
 
                 // Apply force to velocity
                 f.vx = normX * baseForce * multiplier
@@ -100,11 +104,12 @@ export function useFireflyPhysics() {
      * @param {number} w - Canvas width
      * @param {number} h - Canvas height
      * @param {number} speedMultiplier - Global speed modifier
+     * @param {number} dt - Elapsed time in 60fps frames (1 = 1/60s)
      */
-    const updateFirefly = (f, w, h, speedMultiplier) => {
+    const updateFirefly = (f, w, h, speedMultiplier, dt) => {
         // --- 1. Pulsing Alpha (Glow Effect) ---
         // oscillate alpha value between MIN and MAX
-        f.alpha += f.pulseDir * FIREFLY_CONFIG.PULSE_SPEED
+        f.alpha += f.pulseDir * FIREFLY_CONFIG.PULSE_SPEED * dt
         if (f.alpha >= FIREFLY_CONFIG.MAX_ALPHA) {
             f.alpha = FIREFLY_CONFIG.MAX_ALPHA
             f.pulseDir = -1 // Start fading out
@@ -117,9 +122,16 @@ export function useFireflyPhysics() {
         const velocityMagnitude = Math.hypot(f.vx, f.vy)
 
         if (velocityMagnitude > 0.1) {
-            // APPLY REPULSION VELOCITY
-            f.x += f.vx
-            f.y += f.vy
+            // Friction: glide further while repelled (0.95), stop quickly otherwise (0.9)
+            const decay = f.repelled ? 0.95 : 0.9
+            const remaining = decay ** dt
+
+            // Distance covered while slowing down over dt (exactly 1x velocity when dt = 1)
+            const travel = (1 - remaining) / (1 - decay)
+            f.x += f.vx * travel
+            f.y += f.vy * travel
+            f.vx *= remaining
+            f.vy *= remaining
 
             // Reset repelled state if it has traveled far enough
             if (f.repelled) {
@@ -130,13 +142,6 @@ export function useFireflyPhysics() {
                     f.repelled = false
                 }
             }
-
-            // Apply Friction (Decay)
-            // Use less friction (0.95) when repelled so they glide further
-            // Use more friction (0.9) otherwise to stop quickly
-            const decay = f.repelled ? 0.95 : 0.9
-            f.vx *= decay
-            f.vy *= decay
         } else {
             // Stop micro-movements
             f.repelled = false
@@ -151,7 +156,7 @@ export function useFireflyPhysics() {
 
             // Linear interpolation towards mouse if within range
             if (dist < FIREFLY_CONFIG.INTERACTION_RADIUS) {
-                const attractionStrength = FIREFLY_CONFIG.ATTRACTION_STRENGTH
+                const attractionStrength = 1 - (1 - FIREFLY_CONFIG.ATTRACTION_STRENGTH) ** dt
                 f.x += dx * attractionStrength
                 f.y += dy * attractionStrength
             }
@@ -159,12 +164,20 @@ export function useFireflyPhysics() {
 
         // --- 4. Base Drift Movement ---
         // Apply natural wandering movement
-        f.x += f.dx * speedMultiplier
-        f.y += f.dy * speedMultiplier
+        f.x += f.dx * speedMultiplier * dt
+        f.y += f.dy * speedMultiplier * dt
 
-        // --- 5. Screen Wrapping ---
-        // Bounce off horizontal edges, wrap around vertical edges
-        if (f.x < 0 || f.x > w) f.dx *= -1
+        // --- 5. Screen Edges ---
+        // Bounce off the left and right edges, wrap around top and bottom
+        if (f.x < 0) {
+            f.x = 0
+            f.dx = Math.abs(f.dx)
+            f.vx = Math.abs(f.vx)
+        } else if (f.x > w) {
+            f.x = w
+            f.dx = -Math.abs(f.dx)
+            f.vx = -Math.abs(f.vx)
+        }
         if (f.y < 0) f.y = h
         if (f.y > h) f.y = 0
     }
@@ -174,8 +187,9 @@ export function useFireflyPhysics() {
      * 
      * @param {CanvasRenderingContext2D} ctx - The canvas 2D context
      * @param {Object} f - The firefly object
+     * @param {number} pixelRatio - Canvas pixels per CSS pixel
      */
-    const drawFirefly = (ctx, f) => {
+    const drawFirefly = (ctx, f, pixelRatio) => {
         ctx.beginPath()
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
 
@@ -187,13 +201,14 @@ export function useFireflyPhysics() {
 
         // Add glow effect using shadow
         ctx.shadowColor = colorString
-        ctx.shadowBlur = 8
+        // shadowBlur ignores the canvas transform, so scale it by hand
+        ctx.shadowBlur = 8 * pixelRatio
         ctx.fill()
     }
 
     return {
         mouse,
-        handleMouseMove,
+        handlePointerMove,
         handleTouchMove,
         repelFireflies,
         updateFirefly,

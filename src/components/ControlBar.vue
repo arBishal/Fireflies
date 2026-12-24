@@ -79,9 +79,7 @@ onBeforeUnmount(() => {
     ref="root"
     @click.stop
     @mousedown.stop
-    @mousemove.stop
-    @touchstart.stop
-    @touchmove.stop
+    @pointermove.stop
     @mouseenter="handleMouseEnter"
     @mouseleave="handleMouseLeave"
   >

@@ -1,4 +1,5 @@
 <script setup>
+import { useId } from 'vue'
 import Tooltip from './Tooltip.vue'
 
 const props = defineProps({
@@ -17,6 +18,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['toggle'])
+
+const panelId = useId()
 </script>
 
 <template>
@@ -27,7 +30,7 @@ const emit = defineEmits(['toggle'])
         @click="$emit('toggle')"
         :aria-label="tooltipText"
         :aria-expanded="isActive"
-        :aria-controls="`control-${tooltipText.toLowerCase().replace(/\\s+/g, '-')}`"
+        :aria-controls="panelId"
       >
         <div 
           class="transition-all duration-300 active:scale-90"
@@ -50,7 +53,7 @@ const emit = defineEmits(['toggle'])
     >
       <div
         v-if="isActive"
-        :id="`control-${tooltipText.toLowerCase().replace(/\s+/g, '-')}`"
+        :id="panelId"
         class="absolute bottom-full left-1/2 -translate-x-1/2 mb-4 bg-black/80 backdrop-blur-md flex flex-col gap-2 min-w-[max-content]"
         role="region"
         :aria-label="tooltipText + ' controls'"

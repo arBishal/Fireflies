@@ -29,10 +29,10 @@ const props = defineProps({
 })
 
 // Composables
-const { canvas, width, height } = useCanvas()
+const { canvas, width, height, pixelRatio } = useCanvas()
 const { 
   mouse, 
-  handleMouseMove, 
+  handlePointerMove, 
   handleTouchMove, 
   repelFireflies, 
   updateFirefly, 
@@ -44,7 +44,12 @@ const { fireflies, updateFireflies } = useFireflies(props, width, height)
 
 // Lifecycle
 let animationFrameId
-let touchHandled = false
+let lastFrameTime = null
+let lastTouchEnd = -Infinity
+
+const FRAME_MS = 1000 / 60 // Speeds are tuned in 60fps frames
+const MAX_FRAME_STEP = 3 // Avoids a jump after returning to a background tab
+const SYNTHETIC_CLICK_MS = 500 // Browsers fire a click shortly after a tap
 
 // --- Event Handlers ---
 
@@ -61,12 +66,9 @@ const handleMouseLeave = () => {
  * Handles click interactions to repel fireflies.
  * Guarded against synthetic click events fired by the browser after touch.
  */
-const handleClick = () => {
-  if (touchHandled) {
-    touchHandled = false
-    return
-  }
-  repelFireflies(fireflies.value, mouse.x, mouse.y)
+const handleClick = (e) => {
+  if (performance.now() - lastTouchEnd < SYNTHETIC_CLICK_MS) return
+  repelFireflies(fireflies.value, e.clientX, e.clientY)
 }
 
 /**
@@ -90,16 +92,16 @@ const handleTouchEnd = () => {
   if (mouse.x !== null && mouse.y !== null) {
     repelFireflies(fireflies.value, mouse.x, mouse.y)
   }
-  mouse.x = null
-  mouse.y = null
-  touchHandled = true
+  handleMouseLeave()
+  lastTouchEnd = performance.now()
 }
 
 /**
  * The Main Animation Loop.
- * Runs approximately 60 times per second using requestAnimationFrame.
+ * Runs at the display's refresh rate using requestAnimationFrame.
+ * @param {number} now - Frame timestamp in milliseconds
  */
-const animate = () => {
+const animate = (now) => {
   const ctx = canvas.value?.getContext('2d')
   if (!ctx) return
 
@@ -109,13 +111,17 @@ const animate = () => {
   // 2. Determine current speed multiplier
   const speedMultiplier = SPEED_LEVELS[props.speedLevel]
 
-  // 3. Update and draw each firefly
+  // 3. Measure elapsed time in 60fps frames so speed doesn't depend on the display
+  const dt = lastFrameTime === null ? 1 : Math.min((now - lastFrameTime) / FRAME_MS, MAX_FRAME_STEP)
+  lastFrameTime = now
+
+  // 4. Update and draw each firefly
   for (let f of fireflies.value) {
-    updateFirefly(f, width.value, height.value, speedMultiplier)
-    drawFirefly(ctx, f)
+    updateFirefly(f, width.value, height.value, speedMultiplier, dt)
+    drawFirefly(ctx, f, pixelRatio.value)
   }
 
-  // 4. Request the next frame
+  // 5. Request the next frame
   animationFrameId = requestAnimationFrame(animate)
 }
 
@@ -124,35 +130,30 @@ onMounted(() => {
   updateFireflies()
   
   // Start the animation loop
-  animate()
+  animationFrameId = requestAnimationFrame(animate)
 
   // --- Interaction Listeners ---
-  // We attach movement listeners to the window so fireflies track the cursor
-  // even when it's hovering over UI elements (like the control bar).
-  window.addEventListener('mousemove', handleMouseMove)
+  // Cursor movement is tracked on the window. Clicks and touches are bound to the
+  // canvas in the template, so using the overlay UI doesn't disturb the fireflies.
+  window.addEventListener('pointermove', handlePointerMove)
   document.addEventListener('mouseleave', handleMouseLeave)
-  window.addEventListener('touchmove', handleTouchMove)
-  
-  // Handle start events to initialize mouse position (optional, but good for touch)
-  window.addEventListener('touchstart', handleTouchStart, { passive: true })
-  window.addEventListener('touchend', handleTouchEnd)
 })
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(animationFrameId)
-  window.removeEventListener('mousemove', handleMouseMove)
+  window.removeEventListener('pointermove', handlePointerMove)
   document.removeEventListener('mouseleave', handleMouseLeave)
-  window.removeEventListener('touchmove', handleTouchMove)
-  window.removeEventListener('touchstart', handleTouchStart)
-  window.removeEventListener('touchend', handleTouchEnd)
-  window.removeEventListener('click', handleClick) // Just in case
 })
 </script>
 
 <template>
   <canvas
     ref="canvas"
-    class="fixed inset-0 pointer-events-auto bg-black"
+    class="fixed inset-0 pointer-events-auto touch-pinch-zoom bg-black"
     @click="handleClick"
+    @touchstart.passive="handleTouchStart"
+    @touchmove.passive="handleTouchMove"
+    @touchend="handleTouchEnd"
+    @touchcancel="handleMouseLeave"
   ></canvas>
 </template>

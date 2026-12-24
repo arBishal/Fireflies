@@ -75,19 +75,18 @@ export function useFireflies(props, width, height) {
     })
 
     /**
-     * Updates the firefly array to match the target count and settings.
+     * Updates the firefly array to match the target count.
      * Adds or removes fireflies as needed without resetting the entire array.
      */
     const updateFireflies = () => {
         const targetCount = getEffectiveCount(FIREFLY_COUNT_LEVELS[props.countLevel])
-        const sizeRange = SIZE_LEVELS[props.sizeLevel]
         const defaultColor = props.selectedColors[0]
 
         // Add new fireflies if we have too few
         if (fireflies.value.length < targetCount) {
             const toAdd = targetCount - fireflies.value.length
             const newFireflies = Array.from({ length: toAdd }).map(() =>
-                createFirefly(sizeRange, defaultColor)
+                createFirefly(SIZE_LEVELS[props.sizeLevel], defaultColor)
             )
             fireflies.value.push(...newFireflies)
         }
@@ -95,9 +94,13 @@ export function useFireflies(props, width, height) {
         else if (fireflies.value.length > targetCount) {
             fireflies.value.splice(targetCount)
         }
+    }
 
-        // Update properties of existing fireflies (e.g., if size setting changed)
-        // Note: We randomise size again to match new level
+    /**
+     * Gives every firefly a new random size within the selected range.
+     */
+    const updateSizes = () => {
+        const sizeRange = SIZE_LEVELS[props.sizeLevel]
         fireflies.value.forEach(f => {
             f.r = Math.random() * (sizeRange.max - sizeRange.min) + sizeRange.min
         })
@@ -150,7 +153,8 @@ export function useFireflies(props, width, height) {
     )
 
     // Watch for config changes
-    watch(() => [props.countLevel, props.sizeLevel], updateFireflies)
+    watch(() => props.countLevel, updateFireflies)
+    watch(() => props.sizeLevel, updateSizes)
 
     // Watch for color changes
     watch(() => props.selectedColors, redistributeColors, { deep: true })
