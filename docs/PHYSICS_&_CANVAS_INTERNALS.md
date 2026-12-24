@@ -1,6 +1,6 @@
 # Firefly Physics & Canvas Internals
 
-This document dives deep into the **mathematics** and **rendering logic** of the Fireflies simulation. It explains exactly how each firefly is born, how it moves, and how it interacts with the world.
+This document dives deep into the **mathematics** and **rendering logic** of the Fireflies simulation. It explains exactly how each firefly is born, how it moves, and how it interacts with the world. The math lives in `src/simulation/firefly.js` and the drawing in `src/rendering/drawFireflies.js`.
 
 ## 1. The Anatomy of a Firefly 🧬
 
@@ -27,7 +27,6 @@ const firefly = {
   repelled: false,
   repelStartX: 0, // Where the last scatter began
   repelStartY: 0,
-  repelDistanceTraveled: 0,
 
   color // Hex string
 }
@@ -140,19 +139,20 @@ We use the standard 2D Context API (`ctx`).
 
 2.  **Draw Firefly**:
     ```javascript
+    // The Glow Effect: a pre-rendered image
+    ctx.globalAlpha = alpha * alpha // Fades faster than the body
+    ctx.drawImage(glow, x - size / 2, y - size / 2, size, size)
+
+    // The Body
+    ctx.globalAlpha = alpha
+    ctx.fillStyle = color
     ctx.beginPath()
-    ctx.arc(x, y, radius, 0, Math.PI * 2) // Draw circle
-    ctx.fillStyle = `rgba(r, g, b, alpha)`
-    
-    // The Glow Effect
-    ctx.shadowColor = ctx.fillStyle // Same color and opacity
-    ctx.shadowBlur = 8 * pixelRatio // Not affected by canvas scaling, so scaled by hand // Blurs the edges to look like light
-    
+    ctx.arc(x, y, radius, 0, Math.PI * 2)
     ctx.fill()
     ```
 
 ### Performance Note
-Each firefly's HEX color is converted to RGB on every frame, and `shadowBlur` is a relatively expensive canvas effect. This is acceptable at up to 120 fireflies, but it is the first place to optimize if the population grows.
+The glow is a blurred circle made with `shadowBlur`, which is a relatively expensive canvas effect. Instead of blurring every firefly on every frame, each glow is rendered once to a small off-screen canvas and reused. There is one image per color and size, with sizes rounded to the nearest 0.25px so that similar fireflies share one.
 
 ---
 

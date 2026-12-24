@@ -14,17 +14,20 @@ There are no tests or linter. Verify with a build and by looking at it in the br
 
 - `App.vue` owns the settings and passes them to `FirefliesCanvas`. `ControlBar` keeps its own copy and only emits changes, so new defaults must be set in both.
 - Speed, count and size settings are **indexes** into the `*_LEVELS` arrays in `constants/constants.js`, not values. Tuning numbers live there too.
-- `FirefliesCanvas.vue` runs the rAF loop and input listeners, using:
+- `FirefliesCanvas.vue` runs the rAF loop, using:
   - `useFireflies`: population, creation, reactions to setting changes and resizes
-  - `useFireflyPhysics`: pointer state, per-frame update, drawing
+  - `usePointer`: attraction point, scatter on click or touch release
   - `useCanvas`: canvas sizing
+  - `simulation/firefly.js`: creation and per-frame update. Keep it free of Vue and canvas; the 3D version will reuse it.
+  - `rendering/drawFireflies.js`: drawing, with cached glow images
 - On a firefly, `dx/dy` is its permanent drift; `vx/vy` is the decaying impulse from a click.
 
 ## Gotchas
 
+- The firefly array is deliberately not reactive. Mutate it in place.
 - Motion is scaled by `dt`, in 60fps frames (1 = 1/60s). Anything new that changes per frame must use it.
 - Simulation coordinates are CSS pixels; the canvas backing store is scaled by `pixelRatio`.
 - Edges: x bounces, y wraps.
 - Cursor movement is tracked on `window`; clicks and touches are bound to the canvas, so overlay UI doesn't trigger them. `ControlBar` also stops `pointermove`.
-- Browsers fire a synthetic click after a tap; `handleClick` ignores clicks right after a touch.
+- Browsers fire a synthetic click after a tap; `usePointer` ignores clicks right after a touch.
 - The guides in `docs/` describe behaviour and constants in detail. Update them in the same change when either moves.

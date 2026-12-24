@@ -35,11 +35,11 @@ This is where the magic happens. It doesn't use HTML elements for fireflies (whi
 
 **Key Concepts:**
 -   **The Loop (`animate`)**: A function that runs ~60 times per second using `requestAnimationFrame`. In every frame, it:
-    1.  Clears the entire screen.
-    2.  Calculates the new position of every firefly.
-    3.  Draws every firefly as a circle.
+    1.  Calculates the new position of every firefly.
+    2.  Clears the entire screen.
+    3.  Draws every firefly as a glowing circle.
 -   **Reactivity**: It passes its props to `useFireflies`, which uses Vue's **`watch`** feature. When `App.vue` changes a prop (like `countLevel`), a watcher detects this change and immediately adds or removes fireflies to match the new count.
--   **Input**: It listens for mouse and touch events. With a mouse, moving attracts and clicking scatters. On touch, holding attracts and releasing scatters. Browsers also fire a synthetic click after a tap, so clicks arriving within half a second of a touch ending are ignored.
+-   **Input**: It uses `usePointer` to handle mouse and touch events. With a mouse, moving attracts and clicking scatters. On touch, holding attracts and releasing scatters. Browsers also fire a synthetic click after a tap, so clicks arriving within half a second of a touch ending are ignored.
 
 ### 3. `ControlBar.vue` (The Steering Wheel)
 A floating UI panel containing buttons to control the simulation.
@@ -61,12 +61,19 @@ Instead of putting all logic inside components, we extract common logic into reu
 
 -   **`useCanvas.js`**: Handles resizing the canvas when the window size changes. It listens for the `resize` event and updates width/height. On high-DPI screens it gives the canvas extra pixels (up to 2x) so it stays sharp, while all positions stay in CSS pixels.
 -   **`useFireflies.js`**: Manages the *data* of the fireflies array. It creates fireflies with random position, size, drift and brightness, and responds to changes in population, size, color and window size.
--   **`useFireflyPhysics.js`**: The physics engine. It tracks the pointer, draws each firefly, and contains the math for:
+-   **`usePointer.js`**: Tracks the mouse or finger that attracts fireflies, and reports when a click or touch release should scatter them.
+-   **`useAutoFade.js`**: Fades the control bar and info button after 10 seconds without the mouse entering or leaving them.
+-   **`useEscapeKey.js`**: Runs a callback when Escape is pressed, used to close panels and the modal.
+
+Two parts are plain JavaScript with no Vue in them:
+
+-   **`src/simulation/firefly.js`**: The physics engine. It creates fireflies and contains the math for:
     -   **Attraction**: Moving towards the mouse.
     -   **Repulsion**: Scattering away when clicked.
     -   **Drift**: Moving each firefly along its own constant, randomly chosen direction.
--   **`useAutoFade.js`**: Fades the control bar and info button after 10 seconds without the mouse entering or leaving them.
--   **`useEscapeKey.js`**: Runs a callback when Escape is pressed, used to close panels and the modal.
+-   **`src/rendering/drawFireflies.js`**: Draws the fireflies and their glow onto the canvas.
+
+The firefly array is deliberately **not** reactive. It changes on every frame and only the canvas reads it, so having Vue track it would cost time for no benefit.
 
 ---
 
