@@ -1,13 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <style>
+    /* A deeper yellow on light themes, where the bright one would wash out */
+    svg { color: #b3c900 }
+    @media (prefers-color-scheme: dark) { svg { color: #e0ff14 } }
+  </style>
   <defs>
     <radialGradient id="light">
-      <stop offset="0" stop-color="#ecff70" />
-      <stop offset=".32" stop-color="#e0ff14" />
-      <stop offset=".46" stop-color="#e0ff14" stop-opacity=".28" />
-      <stop offset="1" stop-color="#e0ff14" stop-opacity="0" />
+      <stop offset="0" stop-color="currentColor" />
+      <stop offset=".54" stop-color="currentColor" />
+      <stop offset=".62" stop-color="currentColor" stop-opacity=".35" />
+      <stop offset="1" stop-color="currentColor" stop-opacity="0" />
     </radialGradient>
   </defs>
-  <rect width="32" height="32" rx="8" />
-  <circle cx="12.5" cy="19" r="13" fill="url(#light)" />
-  <circle cx="23.5" cy="9.5" r="7.5" fill="url(#light)" opacity=".7" />
+  <circle cx="12.5" cy="19.5" r="12.5" fill="url(#light)" />
+  <circle cx="25" cy="7" r="7" fill="url(#light)" opacity=".8" />
 </svg>
