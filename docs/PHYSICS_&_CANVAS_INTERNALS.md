@@ -18,13 +18,18 @@ const firefly = {
   
   // Appearance
   r: Math.random() * (maxSize - minSize) + minSize, // Radius
-  alpha: Math.random(), // Transparency (0 to 1)
-  pulseDir: 1, // 1 = getting brighter, -1 = fading
+  alpha: Math.random() * (MAX_ALPHA - MIN_ALPHA) + MIN_ALPHA, // Opacity (0.1 to 1)
+  pulseDir: Math.random() > 0.5 ? 1 : -1, // 1 = getting brighter, -1 = fading
   
   // Physics State (for interactions)
   vx: 0, // Velocity X added by repulsion
   vy: 0, // Velocity Y added by repulsion
-  repelled: false
+  repelled: false,
+  repelStartX: 0, // Where the last scatter began
+  repelStartY: 0,
+  repelDistanceTraveled: 0,
+
+  color // Hex string
 }
 ```
 
@@ -36,7 +41,7 @@ const firefly = {
 
 ## 2. The Animation Loop
 
-The simulation runs on a loop powered by `requestAnimationFrame`. This method tells the browser "I want to paint a frame" and usually runs at **60 frames per second (FPS)**.
+The simulation runs on a loop powered by `requestAnimationFrame`. This method tells the browser "I want to paint a frame" and runs at the display's refresh rate, often **60 frames per second (FPS)**. Movement is calculated per frame rather than per second, so the simulation runs faster on high-refresh displays.
 
 In every frame, we do two things for **every single firefly**:
 1.  **Update**: Calculate new position based on physics.
@@ -54,11 +59,10 @@ y = y + (dy * speedMultiplier)
 ```
 This creates the constant, soothing movement.
 
-### B. Screen Wrapping
-To prevent fireflies from disappearing forever, we use **wrapping logic**.
--   If `x < 0` (went off left), set `x = canvasWidth`.
--   If `y > canvasHeight` (went off bottom), set `y = 0`.
-This creates an infinite, seamless world.
+### B. Screen Edges
+The two axes behave differently:
+-   **Left and right bounce**: if `x < 0` or `x > canvasWidth`, reverse `dx`.
+-   **Top and bottom wrap**: if `y < 0`, set `y = canvasHeight`; if `y > canvasHeight`, set `y = 0`.
 
 ### C. Pulsing (Alpha Channel)
 The glowing effect comes from changing the opacity (`alpha`) over time.
@@ -74,43 +78,44 @@ This is a simple **linear oscillation**.
 ## 4. Interaction Physics
 
 ### A. Attraction (Hover)
-When the mouse moves, fireflies are gently pulled towards it.
+Fireflies near the mouse, or near a held finger, are gently pulled towards it. This stops when the mouse leaves the window or the finger lifts, and is skipped while a firefly is being repelled.
 We calculate the distance (`dist`) between the firefly and the mouse using the **Pythagorean theorem**:
 $$dist = \sqrt{(mouse.x - x)^2 + (mouse.y - y)^2}$$
 
-If the distance is within the `INTERACTION_RADIUS` (e.g., 150px):
+If the distance is within the `INTERACTION_RADIUS` (160px):
 ```javascript
 // Calculate vector towards mouse
 dx = mouse.x - x
 dy = mouse.y - y
 
-// Move a tiny fraction of that distance (e.g., 5%)
+// Move a tiny fraction of that distance (1%)
 x += dx * ATTRACTION_STRENGTH
 y += dy * ATTRACTION_STRENGTH
 ```
 This is **Linear Interpolation (Lerp)**. It makes the firefly "lag" behind the mouse, creating a smooth, organic trailing effect.
 
-### B. Repulsion (Click)
-When clicked, fireflies are violently pushed away.
+### B. Repulsion (Click or Touch Release)
+Fireflies within the same `INTERACTION_RADIUS` are pushed away.
 1.  Calculate normalized direction vector (length of 1) away from click:
     ```javascript
     normX = (x - clickX) / dist
     normY = (y - clickY) / dist
     ```
-2.  Apply an instant force to the velocity vector (`vx`, `vy`):
+2.  Set the velocity vector (`vx`, `vy`):
     ```javascript
-    vx = normX * REPEL_FORCE
-    vy = normY * REPEL_FORCE
+    vx = normX * REPEL_FORCE * REPEL_MULTIPLIER // 3 * 2
+    vy = normY * REPEL_FORCE * REPEL_MULTIPLIER
     ```
 
 ### C. Velocity Decay (Friction)
 If we just added velocity, the firefly would fly away forever. We need **friction** to slow it down.
 In every frame:
 ```javascript
-vx *= 0.95 // Lose 5% of speed per frame
-vy *= 0.95
+const decay = repelled ? 0.95 : 0.9
+vx *= decay
+vy *= decay
 ```
-Eventually, `vx` and `vy` become close to 0, and the firefly returns to its peaceful drifting state.
+A firefly stops counting as `repelled` once it has travelled past the interaction radius, so it glides at first and then slows quickly. When its speed drops to 0.1 or below, the scatter velocity is no longer applied and the firefly returns to its peaceful drifting state.
 
 ---
 
@@ -122,7 +127,7 @@ We use the standard 2D Context API (`ctx`).
     ```javascript
     ctx.clearRect(0, 0, width, height)
     ```
-    (Note: In this app, we don't clear; we sometimes draw a semi-transparent black rectangle to create trails, but currently we clear fully for sharpness).
+    The black background is CSS on the canvas element, so clearing reveals it.
 
 2.  **Draw Firefly**:
     ```javascript
@@ -131,15 +136,14 @@ We use the standard 2D Context API (`ctx`).
     ctx.fillStyle = `rgba(r, g, b, alpha)`
     
     // The Glow Effect
-    ctx.shadowColor = `rgb(r, g, b)`
-    ctx.shadowBlur = 10 // Blurs the edges to look like light
+    ctx.shadowColor = ctx.fillStyle // Same color and opacity
+    ctx.shadowBlur = 8 // Blurs the edges to look like light
     
     ctx.fill()
     ```
 
-### Optimization Note
-Calculating `rgba()` strings every frame for hundreds of particles is expensive.
-To optimize, we convert HEX colors to RGB objects `{r, g, b}` **once** or outside the loop, so inside the loop we just concatenate numbers.
+### Performance Note
+Each firefly's HEX color is converted to RGB on every frame, and `shadowBlur` is a relatively expensive canvas effect. This is acceptable at up to 120 fireflies, but it is the first place to optimize if the population grows.
 
 ---
 
