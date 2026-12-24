@@ -3,8 +3,8 @@
 > A mesmerizing, interactive firefly simulation that brings the magic of nature to your screen.
 
 [![Vue 3](https://img.shields.io/badge/Vue-3.x-4FC08D?style=flat-square&logo=vue.js)](https://vuejs.org/)
-[![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?style=flat-square&logo=vite)](https://vitejs.dev/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3.x-38B2AC?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
+[![Vite](https://img.shields.io/badge/Vite-7.x-646CFF?style=flat-square&logo=vite)](https://vitejs.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.x-38B2AC?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
 
 This simulation was inspired by personal fascination and nostalgia for fireflies. As these luminous insects are sadly declining due to habitat loss, pollution, and light interference, this project serves as a small tribute—preserving their magic in code.
@@ -15,9 +15,9 @@ Built with **Vue 3** and the **Canvas API**, fireflies drift naturally across th
 
 ## Features
 
-- **Interactive Physics**: Fireflies are gently attracted to the cursor and scatter when clicked.
-- **Dynamic Controls**: Adjust population density, movement speed, and size in real-time.
-- **Theming**: Choose from preset color themes (Golden Yellow, Lime Green, Blueish White).
+- **Interactive Physics**: Fireflies gather around your cursor or finger, and scatter when you click or let go.
+- **Settings**: Adjust population, speed, size and color in real time. Your choices are remembered.
+- **Out of the Way**: Controls fade out when you're idle and return when you move.
 - **Responsive Design**: Optimized for both desktop and mobile experiences.
 - **Accessibility**: Keyboard navigable controls and screen-reader friendly interface.
 
@@ -25,8 +25,8 @@ Built with **Vue 3** and the **Canvas API**, fireflies drift naturally across th
 
 Want to understand how it works? Check out the detailed guides:
 
--   [**Technical Guide**](./TECHNICAL_GUIDE.md): Introduction to the architecture, components, and Vue features.
--   [**Physics & Canvas Internals**](./PHYSICS_&_CANVAS_INTERNALS.md): Deep dive into the math, logic, and rendering engine.
+-   [**Technical Guide**](./docs/TECHNICAL_GUIDE.md): Introduction to the architecture, components, and Vue features.
+-   [**Physics & Canvas Internals**](./docs/PHYSICS_&_CANVAS_INTERNALS.md): Deep dive into the math, logic, and rendering engine.
 
 ## Tech Stack
 
@@ -40,7 +40,7 @@ Want to understand how it works? Check out the detailed guides:
 
 ### Prerequisites
 
-- Node.js (v16+ recommended)
+- Node.js 20.19+ or 22.12+ (required by Vite 7)
 - npm or yarn
 
 ### Installation
@@ -68,7 +68,7 @@ Want to understand how it works? Check out the detailed guides:
 
 ## Roadmap
 
-- [x] Control bar to adjust speed, size, and count.
+- [x] Controls to adjust speed, size, and count.
 - [x] Color theme support.
 - [x] Mobile responsiveness and touch support.
 - [ ] Background music / ambient sound.

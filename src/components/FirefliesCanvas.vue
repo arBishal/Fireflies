@@ -2,8 +2,10 @@
 import { onMounted, onBeforeUnmount } from 'vue'
 import { SPEED_LEVELS, FIREFLY_COUNT_LEVELS, SIZE_LEVELS, DEFAULT_COLOR } from '../constants/constants.js'
 import { useCanvas } from '../composables/useCanvas.js'
-import { useFireflyPhysics } from '../composables/useFireflyPhysics.js'
 import { useFireflies } from '../composables/useFireflies.js'
+import { usePointer } from '../composables/usePointer.js'
+import { repelFireflies, updateFireflies } from '../simulation/firefly.js'
+import { drawFireflies } from '../rendering/drawFireflies.js'
 
 const props = defineProps({
   speedLevel: { 
@@ -28,131 +30,66 @@ const props = defineProps({
   },
 })
 
-// Composables
-const { canvas, width, height } = useCanvas()
-const { 
-  mouse, 
-  handleMouseMove, 
-  handleTouchMove, 
-  repelFireflies, 
-  updateFirefly, 
-  drawFirefly 
-} = useFireflyPhysics()
+const emit = defineEmits(['scatter'])
 
-// Pass props to useFireflies
-const { fireflies, updateFireflies } = useFireflies(props, width, height)
+const { canvas, width, height, pixelRatio } = useCanvas()
+const { fireflies, updatePopulation } = useFireflies(props, width, height)
+const { pointer, clearPointer, handleTouch, handleTouchEnd, handleClick } = usePointer((x, y) => {
+  repelFireflies(fireflies, x, y)
+  emit('scatter')
+})
 
-// Lifecycle
+const FRAME_MS = 1000 / 60 // Speeds are tuned in 60fps frames
+const MAX_FRAME_STEP = 3 // Avoids a jump after returning to a background tab
+
 let animationFrameId
-let touchHandled = false
-
-// --- Event Handlers ---
-
-/**
- * Clears mouse position when the cursor leaves the window,
- * preventing fireflies from attracting to a stale position.
- */
-const handleMouseLeave = () => {
-  mouse.x = null
-  mouse.y = null
-}
-
-/**
- * Handles click interactions to repel fireflies.
- * Guarded against synthetic click events fired by the browser after touch.
- */
-const handleClick = () => {
-  if (touchHandled) {
-    touchHandled = false
-    return
-  }
-  repelFireflies(fireflies.value, mouse.x, mouse.y)
-}
-
-/**
- * Handles touch start interactions.
- * Only updates mouse position so the attraction logic takes effect.
- * @param {TouchEvent} e - Touch event
- */
-const handleTouchStart = (e) => {
-  const touch = e.touches[0]
-  if (touch) {
-    mouse.x = touch.clientX
-    mouse.y = touch.clientY
-  }
-}
-
-/**
- * Handles touch end interactions.
- * Repels fireflies from the last known touch position and clears the mouse.
- */
-const handleTouchEnd = () => {
-  if (mouse.x !== null && mouse.y !== null) {
-    repelFireflies(fireflies.value, mouse.x, mouse.y)
-  }
-  mouse.x = null
-  mouse.y = null
-  touchHandled = true
-}
+let lastFrameTime = null
 
 /**
  * The Main Animation Loop.
- * Runs approximately 60 times per second using requestAnimationFrame.
+ * Runs at the display's refresh rate using requestAnimationFrame.
+ * @param {number} now - Frame timestamp in milliseconds
  */
-const animate = () => {
+const animate = (now) => {
   const ctx = canvas.value?.getContext('2d')
   if (!ctx) return
 
-  // 1. Clear the canvas for the new frame
-  ctx.clearRect(0, 0, width.value, height.value)
-  
-  // 2. Determine current speed multiplier
-  const speedMultiplier = SPEED_LEVELS[props.speedLevel]
+  // Measure elapsed time in 60fps frames so speed doesn't depend on the display
+  const dt = lastFrameTime === null ? 1 : Math.min((now - lastFrameTime) / FRAME_MS, MAX_FRAME_STEP)
+  lastFrameTime = now
 
-  // 3. Update and draw each firefly
-  for (let f of fireflies.value) {
-    updateFirefly(f, width.value, height.value, speedMultiplier)
-    drawFirefly(ctx, f)
+  const world = {
+    width: width.value,
+    height: height.value,
+    speed: SPEED_LEVELS[props.speedLevel],
+    pointer,
   }
+  updateFireflies(fireflies, world, dt)
 
-  // 4. Request the next frame
+  ctx.clearRect(0, 0, width.value, height.value)
+  drawFireflies(ctx, fireflies, pixelRatio.value)
+
   animationFrameId = requestAnimationFrame(animate)
 }
 
 onMounted(() => {
-  // Initialize fireflies based on default props
-  updateFireflies()
-  
-  // Start the animation loop
-  animate()
-
-  // --- Interaction Listeners ---
-  // We attach movement listeners to the window so fireflies track the cursor
-  // even when it's hovering over UI elements (like the control bar).
-  window.addEventListener('mousemove', handleMouseMove)
-  document.addEventListener('mouseleave', handleMouseLeave)
-  window.addEventListener('touchmove', handleTouchMove)
-  
-  // Handle start events to initialize mouse position (optional, but good for touch)
-  window.addEventListener('touchstart', handleTouchStart, { passive: true })
-  window.addEventListener('touchend', handleTouchEnd)
+  updatePopulation()
+  animationFrameId = requestAnimationFrame(animate)
 })
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(animationFrameId)
-  window.removeEventListener('mousemove', handleMouseMove)
-  document.removeEventListener('mouseleave', handleMouseLeave)
-  window.removeEventListener('touchmove', handleTouchMove)
-  window.removeEventListener('touchstart', handleTouchStart)
-  window.removeEventListener('touchend', handleTouchEnd)
-  window.removeEventListener('click', handleClick) // Just in case
 })
 </script>
 
 <template>
   <canvas
     ref="canvas"
-    class="fixed inset-0 pointer-events-auto bg-black"
+    class="fixed inset-0 pointer-events-auto touch-pinch-zoom bg-black"
     @click="handleClick"
+    @touchstart.passive="handleTouch"
+    @touchmove.passive="handleTouch"
+    @touchend="handleTouchEnd"
+    @touchcancel="clearPointer"
   ></canvas>
 </template>

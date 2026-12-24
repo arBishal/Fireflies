@@ -1,1 +1,16 @@
 @import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Lora', Georgia, serif;
+}
+
+body {
+  background: #000;
+}
+
+/* --accent is the current firefly color, set in App.vue */
+:focus-visible,
+label:has(:focus-visible) {
+  outline: 2px solid var(--accent, #fff);
+  outline-offset: 2px;
+}

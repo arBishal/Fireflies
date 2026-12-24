@@ -1,0 +1,168 @@
+# Firefly Physics & Canvas Internals
+
+This document dives deep into the **mathematics** and **rendering logic** of the Fireflies simulation. It explains exactly how each firefly is born, how it moves, and how it interacts with the world. The math lives in `src/simulation/firefly.js` and the drawing in `src/rendering/drawFireflies.js`.
+
+## 1. The Anatomy of a Firefly 🧬
+
+Each firefly is a simple JavaScript object with properties that define its existence in the 2D space.
+
+```javascript
+const firefly = {
+  // Position
+  x: Math.random() * width,
+  y: Math.random() * height,
+  
+  // Base Velocity (Drift)
+  dx: Math.random() * (maxSpeed - minSpeed) + minSpeed,
+  dy: Math.random() * (maxSpeed - minSpeed) + minSpeed,
+  
+  // Appearance
+  r: Math.random() * (maxSize - minSize) + minSize, // Radius
+  alpha: Math.random() * (MAX_ALPHA - MIN_ALPHA) + MIN_ALPHA, // Opacity (0.1 to 1)
+  pulseDir: Math.random() > 0.5 ? 1 : -1, // 1 = getting brighter, -1 = fading
+  
+  // Physics State (for interactions)
+  vx: 0, // Velocity X added by repulsion
+  vy: 0, // Velocity Y added by repulsion
+  repelled: false,
+  repelStartX: 0, // Where the last scatter began
+  repelStartY: 0,
+
+  color // Hex string
+}
+```
+
+### Why these properties?
+-   **`dx`, `dy`**: Represents the firefly's "natural" movement. They always drift in this direction unless disturbed.
+-   **`vx`, `vy`**: Represents external forces (like a user clicking). These start at 0 but spike when an interaction occurs.
+
+---
+
+## 2. The Animation Loop
+
+The simulation runs on a loop powered by `requestAnimationFrame`. This method tells the browser "I want to paint a frame" and runs at the display's refresh rate, often **60 frames per second (FPS)**. Displays differ, so each frame measures the elapsed time as `dt`, in units of one 60 FPS frame: `dt` is 1 at 60Hz and 0.5 at 120Hz. Every movement below is scaled by it, so speed looks the same everywhere. `dt` is capped at 3 so returning to a background tab doesn't cause a jump.
+
+In every frame, we do two things for **every single firefly**:
+1.  **Update**: Calculate new position based on physics.
+2.  **Draw**: Render it to the canvas.
+
+---
+
+## 3. Movement Logic (The Math)
+
+### A. Base Drift
+Every frame, we add the base velocity to the position:
+```javascript
+x = x + (dx * speedMultiplier * dt)
+y = y + (dy * speedMultiplier * dt)
+```
+This creates the constant, soothing movement.
+
+### B. Screen Edges
+The two axes behave differently:
+-   **Left and right bounce**: if `x < 0` or `x > canvasWidth`, place the firefly on the edge and point `dx` and `vx` back inward.
+-   **Top and bottom wrap**: if `y < 0`, set `y = canvasHeight`; if `y > canvasHeight`, set `y = 0`.
+
+### C. Pulsing (Alpha Channel)
+The glowing effect comes from changing the opacity (`alpha`) over time.
+```javascript
+alpha += pulseDir * PULSE_SPEED * dt
+if (alpha >= MAX_ALPHA) pulseDir = -1 // Start fading
+if (alpha <= MIN_ALPHA) pulseDir = 1  // Start brightening
+```
+This is a simple **linear oscillation**.
+
+---
+
+## 4. Interaction Physics
+
+### A. Attraction (Hover)
+Fireflies near the mouse, or near a held finger, are gently pulled towards it. This stops when the mouse leaves the window or the finger lifts, and is skipped while a firefly is being repelled.
+We calculate the distance (`dist`) between the firefly and the mouse using the **Pythagorean theorem**:
+$$dist = \sqrt{(mouse.x - x)^2 + (mouse.y - y)^2}$$
+
+If the distance is within the `INTERACTION_RADIUS` (160px):
+```javascript
+// Calculate vector towards mouse
+dx = mouse.x - x
+dy = mouse.y - y
+
+// Move a tiny fraction of that distance (1% per 60 FPS frame)
+const strength = 1 - (1 - ATTRACTION_STRENGTH) ** dt
+x += dx * strength
+y += dy * strength
+```
+This is **Linear Interpolation (Lerp)**. It makes the firefly "lag" behind the mouse, creating a smooth, organic trailing effect.
+
+### B. Repulsion (Click or Touch Release)
+Fireflies within the same `INTERACTION_RADIUS` are pushed away.
+1.  Calculate normalized direction vector (length of 1) away from click:
+    ```javascript
+    normX = (x - clickX) / dist
+    normY = (y - clickY) / dist
+    ```
+    If the click lands exactly on the firefly, `dist` is 0, so a random direction is used instead.
+2.  Set the velocity vector (`vx`, `vy`):
+    ```javascript
+    vx = normX * REPEL_FORCE * REPEL_MULTIPLIER // 3 * 2
+    vy = normY * REPEL_FORCE * REPEL_MULTIPLIER
+    ```
+
+### C. Velocity Decay (Friction)
+If we just added velocity, the firefly would fly away forever. We need **friction** to slow it down.
+In every frame:
+```javascript
+const decay = repelled ? 0.95 : 0.9
+const remaining = decay ** dt
+const travel = (1 - remaining) / (1 - decay)
+
+x += vx * travel
+y += vy * travel
+vx *= remaining
+vy *= remaining
+```
+`travel` accounts for the firefly slowing down *during* the frame. At 60 FPS it is exactly 1.
+
+A firefly stops counting as `repelled` once it has travelled past the interaction radius, so it glides at first and then slows quickly. When its speed drops to 0.1 or below, the scatter velocity is no longer applied and the firefly returns to its peaceful drifting state.
+
+---
+
+## 5. Canvas Rendering
+
+We use the standard 2D Context API (`ctx`).
+
+1.  **Clear Screen**:
+    ```javascript
+    ctx.clearRect(0, 0, width, height)
+    ```
+    The black background is CSS on the canvas element, so clearing reveals it.
+
+2.  **Draw Firefly**: each one is two pre-rendered images, a colored glow and a white center.
+    ```javascript
+    ctx.globalCompositeOperation = 'lighter' // Overlapping lights add up
+
+    ctx.globalAlpha = alpha * BRIGHTNESS
+    ctx.drawImage(glow, x - glowSize / 2, y - glowSize / 2, glowSize, glowSize)
+
+    ctx.globalAlpha = alpha ** 3 * BRIGHTNESS // The center dims faster than the color
+    ctx.drawImage(core, x - coreSize / 2, y - coreSize / 2, coreSize, coreSize)
+    ```
+    If the center dimmed at the same rate, fading fireflies would turn grey.
+
+### The Glow Image
+The glow is a radial gradient: a soft-edged body about the size of the firefly's radius, inside a halo that reaches `radius * 4 + 6` pixels. The halo's brightness falls off with the cube of the distance, so it fades into the dark without a visible edge. `BRIGHTNESS`, `HALO_STRENGTH` and `CORE_STRENGTH` at the top of the file control how calm or intense the light feels.
+
+### Performance Note
+Gradients are only built once per color and size, on small off-screen canvases, then reused every frame. Sizes are rounded to the nearest 0.25px so that similar fireflies share images.
+
+---
+
+## Summary
+
+The "life" of a firefly is simply a summation of vectors:
+$$Position_{new} = Position_{old} + Drift + Attraction + Repulsion$$
+
+Where:
+-   **Drift**: Constant random vector.
+-   **Attraction**: Vector pointing *to* the mouse (if close).
+-   **Repulsion**: Decaying vector pointing *away* from click.

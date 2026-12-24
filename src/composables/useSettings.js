@@ -1,0 +1,39 @@
+import { reactive, watch } from 'vue'
+import {
+  COLOR_OPTIONS,
+  DEFAULT_COLOR,
+  FIREFLY_COUNT_LEVELS,
+  SIZE_LEVELS,
+  SPEED_LEVELS,
+} from '../constants/constants.js'
+import { readStored, writeStored } from '../utils/storage.js'
+
+const STORAGE_KEY = 'fireflies:settings'
+
+const DEFAULTS = { countLevel: 1, speedLevel: 1, sizeLevel: 1, color: DEFAULT_COLOR }
+
+const isIndexOf = (levels) => (v) => Number.isInteger(v) && v >= 0 && v < levels.length
+
+const VALIDATORS = {
+  countLevel: isIndexOf(FIREFLY_COUNT_LEVELS),
+  speedLevel: isIndexOf(SPEED_LEVELS),
+  sizeLevel: isIndexOf(SIZE_LEVELS),
+  color: (v) => COLOR_OPTIONS.some((option) => option.value === v),
+}
+
+/**
+ * The user's settings, remembered between visits.
+ * Stored values that are missing or no longer valid fall back to the defaults.
+ */
+export function useSettings() {
+  const stored = readStored(STORAGE_KEY) ?? {}
+  const settings = reactive({ ...DEFAULTS })
+
+  for (const [key, isValid] of Object.entries(VALIDATORS)) {
+    if (isValid(stored[key])) settings[key] = stored[key]
+  }
+
+  watch(settings, () => writeStored(STORAGE_KEY, settings))
+
+  return settings
+}
