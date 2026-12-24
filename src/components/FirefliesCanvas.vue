@@ -30,11 +30,14 @@ const props = defineProps({
   },
 })
 
+const emit = defineEmits(['scatter'])
+
 const { canvas, width, height, pixelRatio } = useCanvas()
 const { fireflies, updatePopulation } = useFireflies(props, width, height)
-const { pointer, clearPointer, handleTouch, handleTouchEnd, handleClick } = usePointer((x, y) =>
-  repelFireflies(fireflies, x, y),
-)
+const { pointer, clearPointer, handleTouch, handleTouchEnd, handleClick } = usePointer((x, y) => {
+  repelFireflies(fireflies, x, y)
+  emit('scatter')
+})
 
 const FRAME_MS = 1000 / 60 // Speeds are tuned in 60fps frames
 const MAX_FRAME_STEP = 3 // Avoids a jump after returning to a background tab

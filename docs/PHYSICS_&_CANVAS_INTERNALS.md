@@ -137,22 +137,23 @@ We use the standard 2D Context API (`ctx`).
     ```
     The black background is CSS on the canvas element, so clearing reveals it.
 
-2.  **Draw Firefly**:
+2.  **Draw Firefly**: each one is two pre-rendered images, a colored glow and a white center.
     ```javascript
-    // The Glow Effect: a pre-rendered image
-    ctx.globalAlpha = alpha * alpha // Fades faster than the body
-    ctx.drawImage(glow, x - size / 2, y - size / 2, size, size)
+    ctx.globalCompositeOperation = 'lighter' // Overlapping lights add up
 
-    // The Body
-    ctx.globalAlpha = alpha
-    ctx.fillStyle = color
-    ctx.beginPath()
-    ctx.arc(x, y, radius, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.globalAlpha = alpha * BRIGHTNESS
+    ctx.drawImage(glow, x - glowSize / 2, y - glowSize / 2, glowSize, glowSize)
+
+    ctx.globalAlpha = alpha ** 3 * BRIGHTNESS // The center dims faster than the color
+    ctx.drawImage(core, x - coreSize / 2, y - coreSize / 2, coreSize, coreSize)
     ```
+    If the center dimmed at the same rate, fading fireflies would turn grey.
+
+### The Glow Image
+The glow is a radial gradient: a soft-edged body about the size of the firefly's radius, inside a halo that reaches `radius * 4 + 6` pixels. The halo's brightness falls off with the cube of the distance, so it fades into the dark without a visible edge. `BRIGHTNESS`, `HALO_STRENGTH` and `CORE_STRENGTH` at the top of the file control how calm or intense the light feels.
 
 ### Performance Note
-The glow is a blurred circle made with `shadowBlur`, which is a relatively expensive canvas effect. Instead of blurring every firefly on every frame, each glow is rendered once to a small off-screen canvas and reused. There is one image per color and size, with sizes rounded to the nearest 0.25px so that similar fireflies share one.
+Gradients are only built once per color and size, on small off-screen canvases, then reused every frame. Sizes are rounded to the nearest 0.25px so that similar fireflies share images.
 
 ---
 

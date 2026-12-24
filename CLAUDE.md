@@ -12,8 +12,9 @@ There are no tests or linter. Verify with a build and by looking at it in the br
 
 ## Architecture
 
-- `App.vue` owns the settings and passes them to `FirefliesCanvas`. `ControlBar` keeps its own copy and only emits changes, so new defaults must be set in both.
-- Speed, count and size settings are **indexes** into the `*_LEVELS` arrays in `constants/constants.js`, not values. Tuning numbers live there too.
+- `App.vue` owns all state: settings (`useSettings`, saved to localStorage and validated on load), which panel is open, idle hiding (`useIdle`) and the first-visit hint. `SettingsPanel` and `InfoPanel` only take props and emit.
+- `--accent` is the current firefly color, set in `App.vue`. Interface styling uses it.
+- Speed, count and size settings are **indexes** into the `*_LEVELS` arrays in `constants/constants.js`, not values. Tuning numbers live there too. A new setting needs a default and a validator in `useSettings`.
 - `FirefliesCanvas.vue` runs the rAF loop, using:
   - `useFireflies`: population, creation, reactions to setting changes and resizes
   - `usePointer`: attraction point, scatter on click or touch release
@@ -22,12 +23,16 @@ There are no tests or linter. Verify with a build and by looking at it in the br
   - `rendering/drawFireflies.js`: drawing, with cached glow images
 - On a firefly, `dx/dy` is its permanent drift; `vx/vy` is the decaying impulse from a click.
 
+## Interface
+
+The fireflies are the only bright thing on screen; the interface stays quiet and hides when idle. Aim for calm: soft glow, no decoration on controls. Lora (Google Fonts) throughout. Touch targets are 44px.
+
 ## Gotchas
 
 - The firefly array is deliberately not reactive. Mutate it in place.
 - Motion is scaled by `dt`, in 60fps frames (1 = 1/60s). Anything new that changes per frame must use it.
 - Simulation coordinates are CSS pixels; the canvas backing store is scaled by `pixelRatio`.
 - Edges: x bounces, y wraps.
-- Cursor movement is tracked on `window`; clicks and touches are bound to the canvas, so overlay UI doesn't trigger them. `ControlBar` also stops `pointermove`.
+- Cursor movement is tracked on `window`; clicks and touches are bound to the canvas, so overlay UI doesn't trigger them. The controls wrapper in `App.vue` also stops `pointermove`; put new overlay UI inside it.
 - Browsers fire a synthetic click after a tap; `usePointer` ignores clicks right after a touch.
 - The guides in `docs/` describe behaviour and constants in detail. Update them in the same change when either moves.

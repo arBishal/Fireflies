@@ -7,14 +7,14 @@ export const SIZE_LEVELS = [
   { min: 5, max: 8 },
 ]
 
-// Color palette options (Tailwind colors)
+// Color palette options
 export const COLOR_OPTIONS = [
-  '#e0ff14', // yellow
-  '#90ff74', // lime green
-  '#94c8fc', // blueish white
+  { name: 'Yellow', value: '#e0ff14' },
+  { name: 'Green', value: '#90ff74' },
+  { name: 'Blue', value: '#94c8fc' },
 ]
 
-export const DEFAULT_COLOR = COLOR_OPTIONS[0]
+export const DEFAULT_COLOR = COLOR_OPTIONS[0].value
 
 // Breakpoints
 export const BREAKPOINTS = {
