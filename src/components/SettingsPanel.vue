@@ -41,7 +41,7 @@ const optionClass = (isSelected) => [
       :id="panelId"
       role="group"
       aria-label="Settings"
-      class="absolute top-full right-0 mt-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto w-72 origin-top-right space-y-1 rounded-md border border-neutral-100/15 bg-black/80 py-4 pr-4 pl-6 text-neutral-100 backdrop-blur-md"
+      class="absolute top-full right-0 mt-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto w-[calc(100vw-2rem)] sm:w-72 origin-top-right space-y-1 rounded-md border border-neutral-100/15 bg-black/80 py-4 pr-4 pl-6 text-neutral-100 backdrop-blur-md"
     >
       <div
         v-for="row in LEVEL_ROWS"

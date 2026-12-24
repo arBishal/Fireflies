@@ -13,8 +13,7 @@ defineEmits(['toggle'])
 <template>
   <Tooltip :text="label" position="bottom" :disabled="isOpen">
     <button
-      class="flex size-11 cursor-pointer items-center justify-center rounded-full transition duration-300 hover:text-(--accent) active:scale-90"
-      :class="isOpen ? 'text-(--accent)' : 'text-neutral-100'"
+      class="flex size-11 cursor-pointer items-center justify-center rounded-full text-neutral-100 transition duration-300 hover:text-(--accent) active:scale-90"
       :aria-label="label"
       :aria-expanded="isOpen"
       :aria-controls="panelId"

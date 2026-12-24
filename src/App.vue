@@ -49,9 +49,15 @@ const { isIdle } = useIdle({ isHeld: isUsingControls })
 
 // --- How to interact ---
 
-const instructions = window.matchMedia('(pointer: coarse)').matches
+const isTouch = window.matchMedia('(pointer: coarse)').matches
+
+const hint = isTouch
   ? 'Hold to gather them. Let go to scatter.'
   : 'Move to attract them. Click to scatter.'
+
+const instructions = isTouch
+  ? 'They gather where you hold, and scatter when you let go.'
+  : 'They gather where you linger, and scatter when you click.'
 
 const showHint = ref(!readStored(HINT_KEY))
 
@@ -83,7 +89,7 @@ const dismissHint = () => {
         v-if="showHint && !openPanel"
         class="pointer-events-none fixed inset-x-4 bottom-10 text-center text-lg text-neutral-100/80"
       >
-        {{ instructions }}
+        {{ hint }}
       </p>
     </Transition>
 
