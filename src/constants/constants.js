@@ -7,6 +7,14 @@ export const SIZE_LEVELS = [
   { min: 5, max: 8 },
 ]
 
+// In Life, population sets how many shapes a board starts with: one per this many cells
+export const LIFE_DENSITY_LEVELS = [260, 160, 100]
+
+export const MODES = {
+  DRIFT: 'drift', // Fireflies fly freely, each flashing on its own clock
+  LIFE: 'life', // Conway's Game of Life
+}
+
 // Color palette options
 export const COLOR_OPTIONS = [
   { name: 'Yellow', value: '#e0ff14' },
@@ -43,4 +51,34 @@ export const FIREFLY_CONFIG = {
   REPEL_FORCE: 3,
   REPEL_MULTIPLIER: 2,
   ATTRACTION_STRENGTH: 0.01,
+}
+
+export const MODE_FADE_FRAMES = 90 // How long one mode takes to fade into the other
+
+export const LIFE_CONFIG = {
+  CELL_SIZE: 32,
+  CELL_SIZE_SMALL: 24, // Below the sm breakpoint
+  MARGIN: 2, // Extra cells beyond each edge of the screen
+
+  GENERATION_FRAMES: 72, // 1.2 seconds
+  FADE_FRAMES: 22, // How gradually fireflies light up and go dark
+  REDUCED_SPEED: 0.5, // Pace for people who prefer reduced motion
+
+  // Loosens the grid so it doesn't look mechanical, in CSS pixels
+  JITTER: 6,
+  SWAY: 4.5,
+  SWAY_SPEED: [0.012, 0.022], // Radians per frame
+
+  LEAN: 0.35, // How far fireflies lean towards the pointer
+  LEAN_FRAMES: 25,
+
+  // The shapes a board starts with. The rest pulse in place.
+  MIN_SHAPES: 3,
+  TRAVELLER_SHARE: 0.55,
+  SPACESHIP_CHANCE: 0.25, // Of a traveller being a spaceship. The rest are gliders.
+  SPROUT_SHARE: 0.2,
+
+  // Every so many generations, a quiet board gets a new traveller
+  CHECK_EVERY: 15,
+  QUIET_SHARE: 0.06, // Quiet means fewer lit cells than this
 }

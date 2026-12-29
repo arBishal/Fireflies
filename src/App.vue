@@ -1,15 +1,14 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import FirefliesCanvas from './components/FirefliesCanvas.vue'
 import InfoPanel from './components/InfoPanel.vue'
 import SettingsPanel from './components/SettingsPanel.vue'
 import { useEscapeKey } from './composables/useEscapeKey.js'
 import { useIdle } from './composables/useIdle.js'
 import { useSettings } from './composables/useSettings.js'
+import { MODES } from './constants/constants.js'
 import { canHover, isTouch } from './utils/media.js'
 import { readStored, writeStored } from './utils/storage.js'
-
-const HINT_KEY = 'fireflies:hint-seen'
 
 const settings = useSettings()
 const selectedColors = computed(() => [settings.color])
@@ -47,31 +46,49 @@ const { isIdle } = useIdle({ isHeld: isUsingControls })
 
 // --- How to interact ---
 
-const hint = isTouch
-  ? 'Hold to gather them. Let go to scatter.'
-  : 'Move to attract them. Click to scatter.'
+const GUIDES = {
+  [MODES.DRIFT]: {
+    hintKey: 'fireflies:hint-seen',
+    hint: isTouch
+      ? 'Hold to gather them. Let go to scatter.'
+      : 'Move to attract them. Click to scatter.',
+    instructions: isTouch
+      ? 'They gather where you hold, and scatter when you let go.'
+      : 'They gather where you linger, and scatter when you click.',
+  },
+  [MODES.LIFE]: {
+    hintKey: 'fireflies:life-hint-seen',
+    hint: isTouch ? 'Tap to release a traveller.' : 'Click to release a traveller.',
+    instructions: isTouch
+      ? 'Neighbors decide who glows, as in Conway’s Game of Life. Tap to release a traveller.'
+      : 'Neighbors decide who glows, as in Conway’s Game of Life. Click to release a traveller.',
+  },
+}
 
-const instructions = isTouch
-  ? 'They gather where you hold, and scatter when you let go.'
-  : 'They gather where you linger, and scatter when you click.'
+const guide = computed(() => GUIDES[settings.mode])
 
-const showHint = ref(!readStored(HINT_KEY))
+// Each mode shows its hint until the first click or tap
+const seenHints = reactive(
+  Object.fromEntries(Object.values(GUIDES).map(({ hintKey }) => [hintKey, !!readStored(hintKey)])),
+)
+const showHint = computed(() => !seenHints[guide.value.hintKey])
 
 const dismissHint = () => {
   if (!showHint.value) return
-  showHint.value = false
-  writeStored(HINT_KEY, true)
+  seenHints[guide.value.hintKey] = true
+  writeStored(guide.value.hintKey, true)
 }
 </script>
 
 <template>
   <main :style="{ '--accent': settings.color }">
     <FirefliesCanvas
+      :mode="settings.mode"
       :speed-level="settings.speedLevel"
       :count-level="settings.countLevel"
       :size-level="settings.sizeLevel"
       :selected-colors="selectedColors"
-      @scatter="dismissHint"
+      @interact="dismissHint"
     />
 
     <Transition
@@ -85,7 +102,7 @@ const dismissHint = () => {
         v-if="showHint && !openPanel"
         class="pointer-events-none fixed inset-x-4 bottom-10 text-center text-lg text-neutral-100/80"
       >
-        {{ hint }}
+        {{ guide.hint }}
       </p>
     </Transition>
 
@@ -104,7 +121,7 @@ const dismissHint = () => {
       />
       <InfoPanel
         :is-open="openPanel === 'info'"
-        :instructions="instructions"
+        :instructions="guide.instructions"
         @toggle="togglePanel('info')"
       />
     </div>

@@ -3,6 +3,7 @@ import {
   COLOR_OPTIONS,
   DEFAULT_COLOR,
   FIREFLY_COUNT_LEVELS,
+  MODES,
   SIZE_LEVELS,
   SPEED_LEVELS,
 } from '../constants/constants.js'
@@ -11,6 +12,7 @@ import { readStored, writeStored } from '../utils/storage.js'
 const STORAGE_KEY = 'fireflies:settings'
 
 const DEFAULTS = {
+  mode: MODES.DRIFT,
   countLevel: 1,
   speedLevel: 1,
   sizeLevel: 1,
@@ -20,6 +22,7 @@ const DEFAULTS = {
 const isIndexOf = (levels) => (v) => Number.isInteger(v) && v >= 0 && v < levels.length
 
 const VALIDATORS = {
+  mode: (v) => Object.values(MODES).includes(v),
   countLevel: isIndexOf(FIREFLY_COUNT_LEVELS),
   speedLevel: isIndexOf(SPEED_LEVELS),
   sizeLevel: isIndexOf(SIZE_LEVELS),

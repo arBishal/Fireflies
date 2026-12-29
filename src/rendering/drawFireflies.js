@@ -1,5 +1,6 @@
 const RADIUS_STEP = 0.25 // Fireflies this close in size share their images
 const GRADIENT_STEPS = 12
+const MIN_VISIBLE = 0.004 // Anything dimmer is not worth drawing
 
 // Kept low on purpose: the scene should feel calm
 const BRIGHTNESS = 0.8 // Of the whole firefly
@@ -55,7 +56,13 @@ const createGlow = (color, radius, pixelRatio) => {
 
 // The pale center of a bright firefly
 const createCore = (radius, pixelRatio) =>
-  createLight(radius, '255, 255, 255', steps(0, radius), (d) => CORE_STRENGTH * (1 - d / radius), pixelRatio)
+  createLight(
+    radius,
+    '255, 255, 255',
+    steps(0, radius),
+    (d) => CORE_STRENGTH * (1 - d / radius),
+    pixelRatio,
+  )
 
 /**
  * Renders a firefly's images once, so frames can reuse them.
@@ -84,17 +91,19 @@ const drawCentered = (ctx, image, x, y, pixelRatio) => {
  * @param {CanvasRenderingContext2D} ctx - Context scaled to CSS pixels
  * @param {Array} fireflies
  * @param {number} pixelRatio - Canvas pixels per CSS pixel
+ * @param {number} [opacity] - Of all of them together, to fade a mode in or out
  */
-export const drawFireflies = (ctx, fireflies, pixelRatio) => {
+export const drawFireflies = (ctx, fireflies, pixelRatio, opacity = 1) => {
   ctx.globalCompositeOperation = 'lighter'
   for (const f of fireflies) {
+    if (f.alpha * opacity < MIN_VISIBLE) continue
     const { glow, core } = getImages(f.color, f.r, pixelRatio)
 
-    ctx.globalAlpha = f.alpha * BRIGHTNESS
+    ctx.globalAlpha = f.alpha * BRIGHTNESS * opacity
     drawCentered(ctx, glow, f.x, f.y, pixelRatio)
 
     // The center dims faster than the color, so fading fireflies glow instead of turning grey
-    ctx.globalAlpha = f.alpha ** 3 * BRIGHTNESS
+    ctx.globalAlpha = f.alpha ** 3 * BRIGHTNESS * opacity
     drawCentered(ctx, core, f.x, f.y, pixelRatio)
   }
   ctx.globalAlpha = 1

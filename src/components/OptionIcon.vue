@@ -1,8 +1,10 @@
 <script setup>
+import { MODES } from '../constants/constants.js'
+
 // Draws a setting's option as a picture
 defineProps({
   setting: { type: String, required: true }, // Key in useSettings
-  value: { type: Number, required: true },
+  value: { type: [Number, String], required: true },
 })
 
 const DOTS = [
@@ -12,6 +14,7 @@ const DOTS = [
 ]
 const CHEVRONS = [[12], [9, 15], [6, 12, 18]]
 const RADII = [2.5, 5, 8]
+const GLIDER = [[12, 5], [19, 12], [5, 19], [12, 19], [19, 19]]
 </script>
 
 <template>
@@ -25,7 +28,14 @@ const RADII = [2.5, 5, 8]
     stroke-linejoin="round"
     aria-hidden="true"
   >
-    <g v-if="setting === 'countLevel'" fill="currentColor" stroke="none">
+    <template v-if="setting === 'mode'">
+      <!-- Drift: a wandering path. Life: a glider. -->
+      <path v-if="value === MODES.DRIFT" d="M3 16c2.5-9 6.5-9 9-4s6.5 5 9-4" />
+      <g v-else fill="currentColor" stroke="none">
+        <circle v-for="[x, y] in GLIDER" :key="`${x}-${y}`" :cx="x" :cy="y" r="2.25" />
+      </g>
+    </template>
+    <g v-else-if="setting === 'countLevel'" fill="currentColor" stroke="none">
       <circle v-for="[x, y] in DOTS[value]" :key="`${x}-${y}`" :cx="x" :cy="y" r="2" />
     </g>
     <template v-else-if="setting === 'speedLevel'">

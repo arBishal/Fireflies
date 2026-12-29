@@ -1,7 +1,7 @@
 <script setup>
 import { useId } from 'vue'
 import { AdjustmentsHorizontalIcon } from '@heroicons/vue/24/outline'
-import { COLOR_OPTIONS } from '../constants/constants.js'
+import { COLOR_OPTIONS, MODES } from '../constants/constants.js'
 import ControlButton from './ControlButton.vue'
 import OptionIcon from './OptionIcon.vue'
 import PanelTransition from './PanelTransition.vue'
@@ -19,6 +19,14 @@ const panelId = useId()
 const levels = (...labels) => labels.map((label, value) => ({ label, value }))
 
 const ROWS = [
+  {
+    key: 'mode',
+    label: 'Mode',
+    options: [
+      { label: 'Drift', value: MODES.DRIFT },
+      { label: 'Life', value: MODES.LIFE },
+    ],
+  },
   { key: 'countLevel', label: 'Population', options: levels('Few', 'Some', 'Many') },
   { key: 'speedLevel', label: 'Speed', options: levels('Slow', 'Normal', 'Fast') },
   { key: 'sizeLevel', label: 'Size', options: levels('Small', 'Medium', 'Large') },
