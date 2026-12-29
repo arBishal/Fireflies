@@ -11,34 +11,57 @@ const randomBetween = (min, max) => Math.random() * (max - min) + min
 export const randomRadius = (sizeRange) => randomBetween(sizeRange.min, sizeRange.max)
 
 /**
- * Creates a firefly with randomized position, size, drift and brightness.
+ * Brightness at a point in the flash cycle: a soft flare, then a longer fade.
+ * @param {number} phase - Position in the cycle, 0 to 1
+ * @returns {number} 0 (dimmest) to 1 (brightest)
+ */
+export const flashBrightness = (phase) => {
+  const flare = FIREFLY_CONFIG.FLASH_FLARE
+  // Straight up and down, so fireflies linger neither at full brightness nor in the dark
+  return phase < flare ? phase / flare : (1 - phase) / (1 - flare)
+}
+
+// flashDepth is how far a firefly dims between flashes: 1 is all the way, 0 not at all
+const alphaAt = (phase, flashDepth = 1) => {
+  const { MIN_ALPHA, MAX_ALPHA } = FIREFLY_CONFIG
+  return MAX_ALPHA - (MAX_ALPHA - MIN_ALPHA) * (1 - flashBrightness(phase)) * flashDepth
+}
+
+/**
+ * Creates a firefly with randomized position, size, drift and flash timing.
  * @param {number} width - World width
  * @param {number} height - World height
  * @param {{min: number, max: number}} sizeRange - Radius range
  * @param {string} color - Hex color code
  */
-export const createFirefly = (width, height, sizeRange, color) => ({
-  x: randomBetween(0, width),
-  y: randomBetween(0, height),
-  r: randomRadius(sizeRange),
+export const createFirefly = (width, height, sizeRange, color) => {
+  const phase = Math.random()
 
-  // Constant drift
-  dx: randomBetween(...FIREFLY_CONFIG.SPEED_RANGE_X),
-  dy: randomBetween(...FIREFLY_CONFIG.SPEED_RANGE_Y),
+  return {
+    x: randomBetween(0, width),
+    y: randomBetween(0, height),
+    r: randomRadius(sizeRange),
 
-  // Brightness and pulse direction
-  alpha: randomBetween(FIREFLY_CONFIG.MIN_ALPHA, FIREFLY_CONFIG.MAX_ALPHA),
-  pulseDir: Math.random() > 0.5 ? 1 : -1,
+    // Drift. The direction wanders, the speed stays the same.
+    dx: randomBetween(...FIREFLY_CONFIG.SPEED_RANGE_X),
+    dy: randomBetween(...FIREFLY_CONFIG.SPEED_RANGE_Y),
+    turn: 0, // Current turn per frame, in radians
 
-  // Scatter velocity, decays to 0
-  vx: 0,
-  vy: 0,
-  repelled: false,
-  repelStartX: 0,
-  repelStartY: 0,
+    // Flash cycle. Each firefly has its own rhythm.
+    phase,
+    period: randomBetween(...FIREFLY_CONFIG.FLASH_PERIOD),
+    alpha: alphaAt(phase),
 
-  color,
-})
+    // Scatter velocity, decays to 0
+    vx: 0,
+    vy: 0,
+    repelled: false,
+    repelStartX: 0,
+    repelStartY: 0,
+
+    color,
+  }
+}
 
 /**
  * Pushes every firefly within the interaction radius away from a point.
@@ -66,15 +89,25 @@ export const repelFireflies = (fireflies, x, y) => {
   }
 }
 
-const pulse = (f, dt) => {
-  f.alpha += f.pulseDir * FIREFLY_CONFIG.PULSE_SPEED * dt
-  if (f.alpha >= FIREFLY_CONFIG.MAX_ALPHA) {
-    f.alpha = FIREFLY_CONFIG.MAX_ALPHA
-    f.pulseDir = -1
-  } else if (f.alpha <= FIREFLY_CONFIG.MIN_ALPHA) {
-    f.alpha = FIREFLY_CONFIG.MIN_ALPHA
-    f.pulseDir = 1
-  }
+const flash = (f, flashDepth, dt) => {
+  f.phase = (f.phase + dt / f.period) % 1
+  f.alpha = alphaAt(f.phase, flashDepth)
+}
+
+// Turns the drift direction smoothly, so paths curve instead of running straight.
+// The turn rate changes at random but is always pulled back towards zero.
+const wander = (f, dt) => {
+  const { WANDER_TURN, WANDER_FRAMES } = FIREFLY_CONFIG
+  const keep = Math.exp(-dt / WANDER_FRAMES)
+  const noise = randomBetween(-1, 1) * Math.sqrt(3 * (1 - keep * keep))
+  f.turn = f.turn * keep + WANDER_TURN * noise
+
+  const angle = f.turn * dt
+  const cos = Math.cos(angle)
+  const sin = Math.sin(angle)
+  const { dx, dy } = f
+  f.dx = dx * cos - dy * sin
+  f.dy = dx * sin + dy * cos
 }
 
 const applyScatter = (f, dt) => {
@@ -132,14 +165,18 @@ const keepInside = (f, width, height) => {
  * @param {number} world.width
  * @param {number} world.height
  * @param {number} world.speed - Drift speed multiplier
+ * @param {number} [world.flashDepth] - How far fireflies dim between flashes, 0 to 1
  * @param {{x: ?number, y: ?number}} world.pointer - Attraction point, null when absent
  * @param {number} dt - Elapsed time in 60fps frames (1 = 1/60s)
  */
-export const updateFireflies = (fireflies, { width, height, speed, pointer }, dt) => {
+export const updateFireflies = (fireflies, world, dt) => {
+  const { width, height, speed, flashDepth, pointer } = world
+
   for (const f of fireflies) {
-    pulse(f, dt)
+    flash(f, flashDepth, dt)
     applyScatter(f, dt)
     attract(f, pointer, dt)
+    wander(f, dt * speed) // Scaled by speed so faster fireflies follow the same curves
     f.x += f.dx * speed * dt
     f.y += f.dy * speed * dt
     keepInside(f, width, height)

@@ -15,11 +15,15 @@ const firefly = {
   // Base Velocity (Drift)
   dx: Math.random() * (maxSpeed - minSpeed) + minSpeed,
   dy: Math.random() * (maxSpeed - minSpeed) + minSpeed,
+  turn: 0, // How fast the drift direction is turning
   
   // Appearance
   r: Math.random() * (maxSize - minSize) + minSize, // Radius
-  alpha: Math.random() * (MAX_ALPHA - MIN_ALPHA) + MIN_ALPHA, // Opacity (0.1 to 1)
-  pulseDir: Math.random() > 0.5 ? 1 : -1, // 1 = getting brighter, -1 = fading
+  
+  // Flashing
+  phase: Math.random(), // Position in the flash cycle, 0 to 1
+  period: Math.random() * (maxPeriod - minPeriod) + minPeriod, // Length of the cycle
+  alpha, // Opacity, worked out from phase
   
   // Physics State (for interactions)
   vx: 0, // Velocity X added by repulsion
@@ -33,7 +37,7 @@ const firefly = {
 ```
 
 ### Why these properties?
--   **`dx`, `dy`**: Represents the firefly's "natural" movement. They always drift in this direction unless disturbed.
+-   **`dx`, `dy`**: Represents the firefly's "natural" movement. The speed stays the same, but the direction wanders.
 -   **`vx`, `vy`**: Represents external forces (like a user clicking). These start at 0 but spike when an interaction occurs.
 
 ---
@@ -63,14 +67,29 @@ The two axes behave differently:
 -   **Left and right bounce**: if `x < 0` or `x > canvasWidth`, place the firefly on the edge and point `dx` and `vx` back inward.
 -   **Top and bottom wrap**: if `y < 0`, set `y = canvasHeight`; if `y > canvasHeight`, set `y = 0`.
 
-### C. Pulsing (Alpha Channel)
-The glowing effect comes from changing the opacity (`alpha`) over time.
+### C. Wandering
+A constant drift would look like straight, robotic lines. So each firefly has a small turn rate that rotates its drift direction a little every frame:
 ```javascript
-alpha += pulseDir * PULSE_SPEED * dt
-if (alpha >= MAX_ALPHA) pulseDir = -1 // Start fading
-if (alpha <= MIN_ALPHA) pulseDir = 1  // Start brightening
+const keep = Math.exp(-dt / WANDER_FRAMES)
+turn = turn * keep + WANDER_TURN * noise // Random, but pulled back towards zero
 ```
-This is a simple **linear oscillation**.
+Because the *turn rate* changes gradually, rather than the direction itself, paths curve smoothly instead of jittering. Speed never changes, only direction.
+
+### D. Flashing
+Each firefly has its own clock, `phase`, which runs from 0 to 1 over 3.3 to 5 seconds:
+```javascript
+phase = (phase + dt / period) % 1
+```
+Its opacity (`alpha`) follows from the phase:
+1.  **Flare** (first 35%): brightens softly.
+2.  **Fade** (the rest): dims more slowly.
+
+It fades out completely, but only for an instant. Brightness rises and falls at a steady rate, so fireflies linger neither at full brightness nor in the dark.
+
+Everyone has a different period, so the swarm never settles into a pattern.
+
+### E. Reduced Motion
+For people who prefer reduced motion, fireflies only dim part of the way between flashes.
 
 ---
 
@@ -163,6 +182,6 @@ The "life" of a firefly is simply a summation of vectors:
 $$Position_{new} = Position_{old} + Drift + Attraction + Repulsion$$
 
 Where:
--   **Drift**: Constant random vector.
+-   **Drift**: Vector of constant length whose direction wanders.
 -   **Attraction**: Vector pointing *to* the mouse (if close).
 -   **Repulsion**: Decaying vector pointing *away* from click.

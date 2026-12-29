@@ -6,6 +6,7 @@ import SettingsPanel from './components/SettingsPanel.vue'
 import { useEscapeKey } from './composables/useEscapeKey.js'
 import { useIdle } from './composables/useIdle.js'
 import { useSettings } from './composables/useSettings.js'
+import { canHover, isTouch } from './utils/media.js'
 import { readStored, writeStored } from './utils/storage.js'
 
 const HINT_KEY = 'fireflies:hint-seen'
@@ -37,9 +38,6 @@ onBeforeUnmount(() => document.removeEventListener('click', closeOnOutsideClick)
 
 // --- Hiding when idle ---
 
-// Touch screens keep :hover on the last thing tapped, so only trust it with a mouse
-const canHover = window.matchMedia('(hover: hover)').matches
-
 const isUsingControls = () =>
   openPanel.value !== null ||
   controls.value.querySelector(':focus-visible') !== null ||
@@ -48,8 +46,6 @@ const isUsingControls = () =>
 const { isIdle } = useIdle({ isHeld: isUsingControls })
 
 // --- How to interact ---
-
-const isTouch = window.matchMedia('(pointer: coarse)').matches
 
 const hint = isTouch
   ? 'Hold to gather them. Let go to scatter.'
