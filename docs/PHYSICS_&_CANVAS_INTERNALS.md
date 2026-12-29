@@ -2,6 +2,8 @@
 
 This document dives deep into the **mathematics** and **rendering logic** of the Fireflies simulation. It explains exactly how each firefly is born, how it moves, and how it interacts with the world. The math lives in `src/simulation/firefly.js` and the drawing in `src/rendering/drawFireflies.js`.
 
+Sections 1, 3 and 4 describe the default mode, Drift. Section 6 covers Life, where fireflies play Conway's Game of Life. The loop and the drawing are shared.
+
 ## 1. The Anatomy of a Firefly 🧬
 
 Each firefly is a simple JavaScript object with properties that define its existence in the 2D space.
@@ -89,7 +91,7 @@ It fades out completely, but only for an instant. Brightness rises and falls at 
 Everyone has a different period, so the swarm never settles into a pattern.
 
 ### E. Reduced Motion
-For people who prefer reduced motion, fireflies only dim part of the way between flashes.
+For people who prefer reduced motion, fireflies only dim part of the way between flashes. In Life, generations pass at half speed.
 
 ---
 
@@ -172,13 +174,45 @@ We use the standard 2D Context API (`ctx`).
 The glow is a radial gradient: a soft-edged body about the size of the firefly's radius, inside a halo that reaches `radius * 4 + 6` pixels. The halo's brightness falls off with the cube of the distance, so it fades into the dark without a visible edge. `BRIGHTNESS`, `HALO_STRENGTH` and `CORE_STRENGTH` at the top of the file control how calm or intense the light feels.
 
 ### Performance Note
-Gradients are only built once per color and size, on small off-screen canvases, then reused every frame. Sizes are rounded to the nearest 0.25px so that similar fireflies share images.
+Gradients are only built once per color and size, on small off-screen canvases, then reused every frame. Sizes are rounded to the nearest 0.25px so that similar fireflies share images. Fireflies too dim to see are skipped, which matters in Life, where most of the board is dark.
+
+### Switching Modes
+Each mode has its own fireflies. While switching, both are updated and drawn, with an extra `opacity` that fades one out as the other fades in over `MODE_FADE_FRAMES`.
+
+---
+
+## 6. Life Mode
+
+Life mode is **Conway's Game of Life** on a hidden grid, with one firefly per cell. The code is in `src/simulation/life.js` and the numbers are in `LIFE_CONFIG`.
+
+### A. The Rules
+Every 1.2 seconds at normal speed, each firefly counts how many of its 8 neighbors are lit:
+-   A lit firefly stays lit with 2 or 3 lit neighbors. Otherwise it goes dark.
+-   A dark firefly lights up with exactly 3.
+
+A firefly that goes dark is still there, waiting to be lit again. Brightness eases towards its target, so nothing blinks. The edges of the board wrap around, just off screen.
+
+### B. The First Board
+Filling the grid at random looks messy. Instead, the board starts with a few small shapes, each placed far from the others: gliders that travel diagonally, spaceships that travel straight, blinkers and toads that pulse in place, and "sprouts" (R-pentominoes) that grow for a long time. The population setting decides how many, so changing it starts a new board. So does switching to Life.
+
+Left alone, a board slowly settles down. Every 15 generations, if fewer than 6% of the cells are lit or nothing new is happening, a new traveller (a glider or spaceship) appears.
+
+The speed setting changes how fast generations pass. The shares of each shape are in `LIFE_CONFIG`.
+
+### C. Hiding the Grid
+Straight rows look mechanical, so three things loosen them:
+1.  Each firefly sits a little off the center of its cell.
+2.  Each sways around its spot at its own pace.
+3.  The whole grid bends slowly, like cloth in a breeze. Neighbors move together, so rows curve while shapes stay readable.
+
+### D. Interaction
+Fireflies near the pointer lean towards it. Clicking or tapping releases a traveller facing a random way: usually a glider, sometimes a spaceship.
 
 ---
 
 ## Summary
 
-The "life" of a firefly is simply a summation of vectors:
+In Drift, the "life" of a firefly is simply a summation of vectors:
 $$Position_{new} = Position_{old} + Drift + Attraction + Repulsion$$
 
 Where:

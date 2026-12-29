@@ -6,7 +6,7 @@ This document explains **how the Fireflies simulation works under the hood**. It
 
 The application is built using a **hybrid approach**:
 1.  **Vue.js (The Manager)**: Handles the user interface (buttons, tooltips, panels), state management (Is the speed High? How many fireflies?), and orchestrates the application logic.
-2.  **HTML5 Canvas (The Painter)**: Handles the high-performance animation. Vue tells the Canvas *what* to draw, and the Canvas redraws every firefly (up to 120) on each frame.
+2.  **HTML5 Canvas (The Painter)**: Handles the high-performance animation. Vue tells the Canvas *what* to draw, and the Canvas redraws every visible firefly on each frame.
 
 This separation ensures the UI remains responsive while the fireflies are animating.
 
@@ -18,9 +18,9 @@ Think of components as Lego blocks. Each one has a specific job.
 
 ### 1. `App.vue` (The Conductor)
 This is the root component. It holds the **Source of Truth** for the entire application:
--   **Settings**, from `useSettings`: `speedLevel`, `countLevel`, `sizeLevel` and `color`.
+-   **Settings**, from `useSettings`: `mode`, `speedLevel`, `countLevel`, `sizeLevel` and `color`.
 -   **Which panel is open**: settings, about, or neither. Only one can be open at a time.
--   **Whether the controls are hidden**, and whether to show the first-visit hint.
+-   **Whether the controls are hidden**, and whether to show a mode's hint, which stays until the first click or tap in that mode.
 
 **How it connects:**
 It passes these values **down** to its children as **props** (read-only data). When the user picks an option in `SettingsPanel`, it emits an **event** back **up** to `App.vue`, which updates the setting.
@@ -39,10 +39,11 @@ This is where the magic happens. It doesn't use HTML elements for fireflies (whi
     3.  Draws every firefly as a glowing circle.
 -   **Reactivity**: It passes its props to `useFireflies`, which uses Vue's **`watch`** feature. When `App.vue` changes a prop (like `countLevel`), a watcher detects this change and immediately adds or removes fireflies to match the new count.
 -   **Input**: It uses `usePointer` to handle mouse and touch events. With a mouse, moving attracts and clicking scatters. On touch, holding attracts and releasing scatters. Browsers also fire a synthetic click after a tap, so clicks arriving within half a second of a touch ending are ignored.
+-   **Modes**: In **Drift**, fireflies fly freely. In **Life**, they play Conway's Game of Life, and a click or tap releases a glider or spaceship instead of scattering. Switching fades one mode into the other over 1.5 seconds, and only visible modes are updated.
 
 ### 3. `SettingsPanel.vue` (The Steering Wheel)
 A button that opens a panel of labelled choices.
--   It uses a **loop (`v-for`)** over a `ROWS` list to render the population, speed and size rows. Color has its own row. `OptionIcon.vue` draws each option as a picture, such as more dots or a bigger circle.
+-   It uses a **loop (`v-for`)** over a `ROWS` list to render the mode, population, speed and size rows. Color has its own row. `OptionIcon.vue` draws each option as a picture, such as more dots or a bigger circle.
 -   Each row is a group of real radio inputs, visually hidden inside their labels. That gives arrow-key and screen-reader support for free.
 -   It emits a `change` event with the setting's name and new value.
 
@@ -61,18 +62,20 @@ Instead of putting all logic inside components, we extract common logic into reu
 
 -   **`useCanvas.js`**: Handles resizing the canvas when the window size changes. It listens for the `resize` event and updates width/height. On high-DPI screens it gives the canvas extra pixels (up to 2x) so it stays sharp, while all positions stay in CSS pixels.
 -   **`useFireflies.js`**: Manages the *data* of the fireflies array. It creates fireflies with random position, size, drift and brightness, and responds to changes in population, size, color and window size.
--   **`usePointer.js`**: Tracks the mouse or finger that attracts fireflies, and reports when a click or touch release should scatter them.
+-   **`useLife.js`**: Manages the Game of Life board: creating it when first needed, starting over, and responding to changes in settings and window size.
+-   **`usePointer.js`**: Tracks the mouse or finger that attracts fireflies, and reports clicks and touch releases.
 -   **`useSettings.js`**: Holds the settings and saves them to `localStorage`. Saved values that are no longer valid fall back to the defaults.
 -   **`useIdle.js`**: Reports when nothing has happened for 4 seconds, so `App.vue` can hide the controls. It never reports idle while a panel is open or a control is in use.
 -   **`useEscapeKey.js`**: Runs a callback when Escape is pressed, used to close the open panel.
 
-Two parts are plain JavaScript with no Vue in them:
+Three parts are plain JavaScript with no Vue in them:
 
 -   **`src/simulation/firefly.js`**: The physics engine. It creates fireflies and contains the math for:
     -   **Attraction**: Moving towards the mouse.
     -   **Repulsion**: Scattering away when clicked.
     -   **Drift**: Moving each firefly along its own gently curving path.
     -   **Flashing**: Brightening and dimming each firefly on its own clock.
+-   **`src/simulation/life.js`**: The Game of Life board and its rules.
 -   **`src/rendering/drawFireflies.js`**: Draws the fireflies and their glow onto the canvas.
 
 The firefly array is deliberately **not** reactive. It changes on every frame and only the canvas reads it, so having Vue track it would cost time for no benefit.
@@ -110,6 +113,8 @@ When `isOpen` becomes `true`, Vue adds the classes to animate the panel appearin
 ---
 
 ## The Physics (Simplified)
+
+This describes Drift. Life is covered in the [internals guide](./PHYSICS_&_CANVAS_INTERNALS.md).
 
 Each firefly is an object: `{ x, y, dx, dy, vx, vy, ... }`.
 

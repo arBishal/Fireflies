@@ -1,8 +1,7 @@
 import { FIREFLY_CONFIG } from '../constants/constants.js'
+import { randomBetween } from '../utils/random.js'
 
 // Plain simulation logic: no Vue, no canvas. Times (dt) are in 60fps frames.
-
-const randomBetween = (min, max) => Math.random() * (max - min) + min
 
 /**
  * Picks a random radius within a size level.

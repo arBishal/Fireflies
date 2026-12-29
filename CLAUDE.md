@@ -1,6 +1,6 @@
 # Fireflies
 
-Interactive firefly simulation: fireflies drift and pulse, are attracted to the cursor, and scatter on click. On touch, holding attracts and releasing scatters. Vue 3 (`<script setup>`, plain JS), Canvas 2D, Tailwind 4, Vite. Client-only.
+Interactive firefly simulation: fireflies drift and pulse, are attracted to the cursor, and scatter on click. On touch, holding attracts and releasing scatters. A second mode, Life, plays Conway's Game of Life on a hidden grid. Vue 3 (`<script setup>`, plain JS), Canvas 2D, Tailwind 4, Vite. Client-only.
 
 Current work and task order: `docs/PLAN.md` (gitignored, local only). Tick tasks off there as they are finished.
 
@@ -12,16 +12,19 @@ There are no tests or linter. Verify with a build and by looking at it in the br
 
 ## Architecture
 
-- `App.vue` owns all state: settings (`useSettings`, saved to localStorage and validated on load), which panel is open, idle hiding (`useIdle`) and the first-visit hint. `SettingsPanel` and `InfoPanel` only take props and emit.
+- `App.vue` owns all state: settings (`useSettings`, saved to localStorage and validated on load), which panel is open, idle hiding (`useIdle`) and the hint for each mode. `SettingsPanel` and `InfoPanel` only take props and emit.
 - `--accent` is the current firefly color, set in `App.vue`. Interface styling uses it.
 - Speed, count and size settings are **indexes** into the `*_LEVELS` arrays in `constants/constants.js`, not values. Tuning numbers live there too. A new setting needs a default and a validator in `useSettings`.
 - `FirefliesCanvas.vue` runs the rAF loop, using:
   - `useFireflies`: population, creation, reactions to setting changes and resizes
-  - `usePointer`: attraction point, scatter on click or touch release
+  - `useLife`: the Life board, created the first time it is needed
+  - `usePointer`: attraction point, clicks and touch releases
   - `useCanvas`: canvas sizing
   - `simulation/firefly.js`: creation and per-frame update. Keep it free of Vue and canvas; the 3D version will reuse it.
+  - `simulation/life.js`: Conway's rules and the board. Same constraint.
   - `rendering/drawFireflies.js`: drawing, with cached glow images
 - On a firefly, `dx/dy` is its drift (constant speed, wandering direction); `vx/vy` is the decaying impulse from a click. `alpha` is derived from `phase`, its flash clock, so change `phase`, never `alpha`.
+- In Life there is a firefly per cell, lit or not. `lit` is the rule state; `alpha` eases towards it.
 
 ## Interface
 

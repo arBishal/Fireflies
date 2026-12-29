@@ -16,7 +16,8 @@ Built with **Vue 3** and the **Canvas API**, fireflies drift naturally across th
 ## Features
 
 - **Interactive Physics**: Fireflies gather around your cursor or finger, and scatter when you click or let go.
-- **Settings**: Adjust population, speed, size and color in real time. Your choices are remembered.
+- **Two Modes**: Watch fireflies drift freely, or play Conway's Game of Life and release travelling shapes with a click.
+- **Settings**: Adjust mode, population, speed, size and color in real time. Your choices are remembered.
 - **Out of the Way**: Controls fade out when you're idle and return when you move.
 - **Responsive Design**: Optimized for both desktop and mobile experiences.
 - **Accessibility**: Keyboard navigable controls and screen-reader friendly interface.
@@ -73,7 +74,7 @@ Want to understand how it works? Check out the detailed guides:
 - [x] Mobile responsiveness and touch support.
 - [ ] Background music / ambient sound.
 - [ ] Custom background options (e.g., Night Forest).
-- [ ] Introduce Game of Life mode.
+- [x] Introduce Game of Life mode.
 
 ## Contributing
 
