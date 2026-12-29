@@ -24,25 +24,25 @@ const props = defineProps({
     default: MODES.DRIFT,
     validator: (v) => Object.values(MODES).includes(v),
   },
-  speedLevel: { 
-    type: Number, 
+  speedLevel: {
+    type: Number,
     default: 1,
-    validator: (v) => v >= 0 && v < SPEED_LEVELS.length 
+    validator: (v) => v >= 0 && v < SPEED_LEVELS.length,
   },
-  countLevel: { 
-    type: Number, 
+  countLevel: {
+    type: Number,
     default: 1,
-    validator: (v) => v >= 0 && v < FIREFLY_COUNT_LEVELS.length
+    validator: (v) => v >= 0 && v < FIREFLY_COUNT_LEVELS.length,
   },
-  sizeLevel: { 
-    type: Number, 
+  sizeLevel: {
+    type: Number,
     default: 1,
-    validator: (v) => v >= 0 && v < SIZE_LEVELS.length
+    validator: (v) => v >= 0 && v < SIZE_LEVELS.length,
   },
-  selectedColors: { 
-    type: Array, 
+  selectedColors: {
+    type: Array,
     default: () => [DEFAULT_COLOR],
-    validator: (v) => v.length > 0 && v.every(c => /^#[0-9A-F]{6}$/i.test(c))
+    validator: (v) => v.length > 0 && v.every((c) => /^#[0-9A-F]{6}$/i.test(c)),
   },
 })
 

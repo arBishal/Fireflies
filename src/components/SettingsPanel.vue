@@ -34,9 +34,7 @@ const ROWS = [
 
 const optionClass = (isSelected) => [
   'flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-300',
-  isSelected
-    ? 'bg-neutral-100/10 text-neutral-100'
-    : 'text-neutral-100/50 hover:text-neutral-100',
+  isSelected ? 'bg-neutral-100/10 text-neutral-100' : 'text-neutral-100/50 hover:text-neutral-100',
 ]
 </script>
 

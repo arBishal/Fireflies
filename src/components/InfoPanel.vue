@@ -33,12 +33,7 @@ watch(
 </script>
 
 <template>
-  <ControlButton
-    label="About"
-    :is-open="isOpen"
-    :panel-id="panelId"
-    @toggle="$emit('toggle')"
-  >
+  <ControlButton label="About" :is-open="isOpen" :panel-id="panelId" @toggle="$emit('toggle')">
     <InformationCircleIcon class="size-7" />
   </ControlButton>
 
@@ -55,9 +50,13 @@ watch(
           Will you believe your eyes, if ten million fireflies lit up the world as you fall asleep?
         </p>
         <p>
-          I would, once. But not now, as these luminous insects are sadly declining due to habitat loss, pollution, and light interference.
+          I would, once. But not now, as these luminous insects are sadly declining due to habitat
+          loss, pollution, and light interference.
         </p>
-        <p>A small tribute from nostalgia, fascination, and whimsy to the beautiful fireflies; a vain attempt to preserve the magic through code.</p>
+        <p>
+          A small tribute from nostalgia, fascination, and whimsy to the beautiful fireflies; a vain
+          attempt to preserve the magic through code.
+        </p>
       </div>
       <p class="mt-4 border-t border-neutral-100/15 pt-5 leading-relaxed text-neutral-100/80">
         {{ instructions }}

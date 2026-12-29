@@ -91,7 +91,7 @@ It fades out completely, but only for an instant. Brightness rises and falls at 
 Everyone has a different period, so the swarm never settles into a pattern.
 
 ### E. Reduced Motion
-For people who prefer reduced motion, fireflies only dim part of the way between flashes. In Life, generations pass at half speed.
+For people who prefer reduced motion, fireflies only dim part of the way between flashes. In Life, generations pass at half speed. In the interface, panels, tooltips and buttons fade without scaling (Tailwind's `motion-safe:`).
 
 ---
 

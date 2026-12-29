@@ -41,19 +41,27 @@ const positionClasses = computed(() => {
 </script>
 
 <template>
-  <div class="relative inline-block" @mouseenter="showTooltip" @mouseleave="hideTooltip" @click="hideTooltip">
+  <div
+    class="relative inline-block"
+    @mouseenter="showTooltip"
+    @mouseleave="hideTooltip"
+    @click="hideTooltip"
+  >
     <slot></slot>
     <Transition
       enter-active-class="transition duration-200"
-      enter-from-class="opacity-0 scale-95"
-      enter-to-class="opacity-100 scale-100"
+      enter-from-class="opacity-0 motion-safe:scale-95"
+      enter-to-class="opacity-100"
       leave-active-class="transition duration-150"
-      leave-from-class="opacity-100 scale-100"
-      leave-to-class="opacity-0 scale-95"
+      leave-from-class="opacity-100"
+      leave-to-class="opacity-0 motion-safe:scale-95"
     >
       <div
         v-if="isVisible"
-        :class="['absolute left-1/2 -translate-x-1/2 z-50 px-2 py-1 text-xs text-neutral-100 bg-black/50 rounded-full whitespace-nowrap pointer-events-none', positionClasses]"
+        :class="[
+          'absolute left-1/2 -translate-x-1/2 z-50 px-2 py-1 text-xs text-neutral-100 bg-black/50 rounded-full whitespace-nowrap pointer-events-none',
+          positionClasses,
+        ]"
       >
         {{ text }}
       </div>

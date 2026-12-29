@@ -28,7 +28,7 @@ There are no tests or linter. Verify with a build and by looking at it in the br
 
 ## Interface
 
-The fireflies are the only bright thing on screen; the interface stays quiet and hides when idle. Aim for calm: soft glow, no decoration on controls. Lora (Google Fonts) throughout. Touch targets are 44px.
+The fireflies are the only bright thing on screen; the interface stays quiet and hides when idle. Aim for calm: soft glow, no decoration on controls. Nunito (Google Fonts) throughout. Touch targets are 44px. Put `motion-safe:` on anything that moves or scales; fades are fine.
 
 ## Gotchas
 
