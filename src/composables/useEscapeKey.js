@@ -6,9 +6,9 @@ import { onMounted, onBeforeUnmount } from 'vue'
  * @param {Function} callback - Function to call on Escape key press
  */
 export function useEscapeKey(callback) {
-    const handler = (e) => {
-        if (e.key === 'Escape') callback()
-    }
-    onMounted(() => document.addEventListener('keydown', handler))
-    onBeforeUnmount(() => document.removeEventListener('keydown', handler))
+  const handler = (e) => {
+    if (e.key === 'Escape') callback()
+  }
+  onMounted(() => document.addEventListener('keydown', handler))
+  onBeforeUnmount(() => document.removeEventListener('keydown', handler))
 }

@@ -9,44 +9,44 @@ const MAX_PIXEL_RATIO = 2
  * @returns {Object} Canvas, width, height, and pixelRatio refs
  */
 export function useCanvas() {
-    const canvas = ref(null)
-    const width = ref(window.innerWidth)
-    const height = ref(window.innerHeight)
-    const pixelRatio = ref(1)
+  const canvas = ref(null)
+  const width = ref(window.innerWidth)
+  const height = ref(window.innerHeight)
+  const pixelRatio = ref(1)
 
-    const handleResize = () => {
-        if (canvas.value) {
-            const el = canvas.value
-            const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
+  const handleResize = () => {
+    if (canvas.value) {
+      const el = canvas.value
+      const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO)
 
-            width.value = window.innerWidth
-            height.value = window.innerHeight
-            pixelRatio.value = ratio
+      width.value = window.innerWidth
+      height.value = window.innerHeight
+      pixelRatio.value = ratio
 
-            el.style.width = `${width.value}px`
-            el.style.height = `${height.value}px`
-            el.width = Math.round(width.value * ratio)
-            el.height = Math.round(height.value * ratio)
+      el.style.width = `${width.value}px`
+      el.style.height = `${height.value}px`
+      el.width = Math.round(width.value * ratio)
+      el.height = Math.round(height.value * ratio)
 
-            // Resizing resets the transform, so reapply it to keep drawing in CSS pixels
-            el.getContext('2d').setTransform(ratio, 0, 0, ratio, 0, 0)
-        }
+      // Resizing resets the transform, so reapply it to keep drawing in CSS pixels
+      el.getContext('2d').setTransform(ratio, 0, 0, ratio, 0, 0)
     }
+  }
 
-    onMounted(() => {
-        window.addEventListener('resize', handleResize)
-        // Initial size set
-        handleResize()
-    })
+  onMounted(() => {
+    window.addEventListener('resize', handleResize)
+    // Initial size set
+    handleResize()
+  })
 
-    onBeforeUnmount(() => {
-        window.removeEventListener('resize', handleResize)
-    })
+  onBeforeUnmount(() => {
+    window.removeEventListener('resize', handleResize)
+  })
 
-    return {
-        canvas,
-        width,
-        height,
-        pixelRatio,
-    }
+  return {
+    canvas,
+    width,
+    height,
+    pixelRatio,
+  }
 }

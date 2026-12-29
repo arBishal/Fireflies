@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Lora', Georgia, serif;
+  --font-sans: 'Nunito', ui-rounded, system-ui, sans-serif;
 }
 
 body {
