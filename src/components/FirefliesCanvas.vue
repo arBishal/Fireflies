@@ -1,11 +1,18 @@
 <script setup>
 import { onMounted, onBeforeUnmount } from 'vue'
-import { SPEED_LEVELS, FIREFLY_COUNT_LEVELS, SIZE_LEVELS, DEFAULT_COLOR } from '../constants/constants.js'
+import {
+  DEFAULT_COLOR,
+  FIREFLY_CONFIG,
+  FIREFLY_COUNT_LEVELS,
+  SIZE_LEVELS,
+  SPEED_LEVELS,
+} from '../constants/constants.js'
 import { useCanvas } from '../composables/useCanvas.js'
 import { useFireflies } from '../composables/useFireflies.js'
 import { usePointer } from '../composables/usePointer.js'
 import { repelFireflies, updateFireflies } from '../simulation/firefly.js'
 import { drawFireflies } from '../rendering/drawFireflies.js'
+import { prefersReducedMotion } from '../utils/media.js'
 
 const props = defineProps({
   speedLevel: { 
@@ -45,6 +52,8 @@ const MAX_FRAME_STEP = 3 // Avoids a jump after returning to a background tab
 let animationFrameId
 let lastFrameTime = null
 
+const flashDepth = prefersReducedMotion ? FIREFLY_CONFIG.REDUCED_FLASH_DEPTH : 1
+
 /**
  * The Main Animation Loop.
  * Runs at the display's refresh rate using requestAnimationFrame.
@@ -62,6 +71,7 @@ const animate = (now) => {
     width: width.value,
     height: height.value,
     speed: SPEED_LEVELS[props.speedLevel],
+    flashDepth,
     pointer,
   }
   updateFireflies(fireflies, world, dt)

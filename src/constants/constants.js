@@ -24,9 +24,19 @@ export const BREAKPOINTS = {
 
 // Logic Constants
 export const FIREFLY_CONFIG = {
-  MIN_ALPHA: 0.1,
+  MIN_ALPHA: 0, // Fireflies vanish for a moment between flashes
   MAX_ALPHA: 1,
-  PULSE_SPEED: 0.015,
+
+  // Flash cycle: flare up, then fade away
+  FLASH_PERIOD: [200, 300], // Frames at 60fps, so 3.3 to 5 seconds
+  FLASH_FLARE: 0.35, // Share of the cycle spent brightening. The rest is fading.
+
+  REDUCED_FLASH_DEPTH: 0.4, // How far fireflies dim for people who prefer reduced motion
+
+  // Wandering: how far paths curve, and how long a curve lasts
+  WANDER_TURN: 0.005, // Typical turn per frame, in radians
+  WANDER_FRAMES: 120,
+
   SPEED_RANGE_X: [-0.5, 0.5],
   SPEED_RANGE_Y: [-0.5, 0.5],
   INTERACTION_RADIUS: 160,

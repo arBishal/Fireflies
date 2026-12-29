@@ -10,7 +10,12 @@ import { readStored, writeStored } from '../utils/storage.js'
 
 const STORAGE_KEY = 'fireflies:settings'
 
-const DEFAULTS = { countLevel: 1, speedLevel: 1, sizeLevel: 1, color: DEFAULT_COLOR }
+const DEFAULTS = {
+  countLevel: 1,
+  speedLevel: 1,
+  sizeLevel: 1,
+  color: DEFAULT_COLOR,
+}
 
 const isIndexOf = (levels) => (v) => Number.isInteger(v) && v >= 0 && v < levels.length
 

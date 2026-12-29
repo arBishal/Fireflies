@@ -3,7 +3,7 @@ import { useId } from 'vue'
 import { AdjustmentsHorizontalIcon } from '@heroicons/vue/24/outline'
 import { COLOR_OPTIONS } from '../constants/constants.js'
 import ControlButton from './ControlButton.vue'
-import LevelIcon from './LevelIcon.vue'
+import OptionIcon from './OptionIcon.vue'
 import PanelTransition from './PanelTransition.vue'
 
 defineProps({
@@ -16,10 +16,12 @@ const emit = defineEmits(['toggle', 'change'])
 const panelId = useId()
 
 // Option order matches the *_LEVELS arrays in constants.js
-const LEVEL_ROWS = [
-  { key: 'countLevel', label: 'Population', options: ['Few', 'Some', 'Many'] },
-  { key: 'speedLevel', label: 'Speed', options: ['Slow', 'Normal', 'Fast'] },
-  { key: 'sizeLevel', label: 'Size', options: ['Small', 'Medium', 'Large'] },
+const levels = (...labels) => labels.map((label, value) => ({ label, value }))
+
+const ROWS = [
+  { key: 'countLevel', label: 'Population', options: levels('Few', 'Some', 'Many') },
+  { key: 'speedLevel', label: 'Speed', options: levels('Slow', 'Normal', 'Fast') },
+  { key: 'sizeLevel', label: 'Size', options: levels('Small', 'Medium', 'Large') },
 ]
 
 const optionClass = (isSelected) => [
@@ -44,7 +46,7 @@ const optionClass = (isSelected) => [
       class="absolute top-full right-0 mt-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto w-[calc(100vw-2rem)] sm:w-72 origin-top-right space-y-1 rounded-md border border-neutral-100/15 bg-black/80 py-4 pr-4 pl-6 text-neutral-100 backdrop-blur-md"
     >
       <div
-        v-for="row in LEVEL_ROWS"
+        v-for="row in ROWS"
         :key="row.key"
         role="radiogroup"
         :aria-label="row.label"
@@ -52,20 +54,20 @@ const optionClass = (isSelected) => [
       >
         <span class="flex-1 text-neutral-100/80" aria-hidden="true">{{ row.label }}</span>
         <label
-          v-for="(option, index) in row.options"
-          :key="option"
-          :title="option"
-          :class="optionClass(settings[row.key] === index)"
+          v-for="option in row.options"
+          :key="option.value"
+          :title="option.label"
+          :class="optionClass(settings[row.key] === option.value)"
         >
           <input
             type="radio"
             class="sr-only"
             :name="`${panelId}-${row.key}`"
-            :aria-label="option"
-            :checked="settings[row.key] === index"
-            @change="emit('change', row.key, index)"
+            :aria-label="option.label"
+            :checked="settings[row.key] === option.value"
+            @change="emit('change', row.key, option.value)"
           />
-          <LevelIcon :kind="row.key" :level="index" />
+          <OptionIcon :setting="row.key" :value="option.value" />
         </label>
       </div>
 

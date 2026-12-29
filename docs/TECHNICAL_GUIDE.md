@@ -42,7 +42,7 @@ This is where the magic happens. It doesn't use HTML elements for fireflies (whi
 
 ### 3. `SettingsPanel.vue` (The Steering Wheel)
 A button that opens a panel of labelled choices.
--   It uses a **loop (`v-for`)** over a `LEVEL_ROWS` list to render the population, speed and size rows. Color has its own row. `LevelIcon.vue` draws each option as a picture: more dots, more chevrons, or a bigger circle.
+-   It uses a **loop (`v-for`)** over a `ROWS` list to render the population, speed and size rows. Color has its own row. `OptionIcon.vue` draws each option as a picture, such as more dots or a bigger circle.
 -   Each row is a group of real radio inputs, visually hidden inside their labels. That gives arrow-key and screen-reader support for free.
 -   It emits a `change` event with the setting's name and new value.
 
@@ -71,7 +71,8 @@ Two parts are plain JavaScript with no Vue in them:
 -   **`src/simulation/firefly.js`**: The physics engine. It creates fireflies and contains the math for:
     -   **Attraction**: Moving towards the mouse.
     -   **Repulsion**: Scattering away when clicked.
-    -   **Drift**: Moving each firefly along its own constant, randomly chosen direction.
+    -   **Drift**: Moving each firefly along its own gently curving path.
+    -   **Flashing**: Brightening and dimming each firefly on its own clock.
 -   **`src/rendering/drawFireflies.js`**: Draws the fireflies and their glow onto the canvas.
 
 The firefly array is deliberately **not** reactive. It changes on every frame and only the canvas reads it, so having Vue track it would cost time for no benefit.
@@ -113,7 +114,7 @@ When `isOpen` becomes `true`, Vue adds the classes to animate the panel appearin
 Each firefly is an object: `{ x, y, dx, dy, vx, vy, ... }`.
 
 **In every frame:**
-1.  **Movement**: We add the constant drift (`dx`, `dy`) and any scatter velocity (`vx`, `vy`) to position (`x`, `y`).
+1.  **Movement**: We add the drift (`dx`, `dy`), whose direction slowly wanders, and any scatter velocity (`vx`, `vy`) to position (`x`, `y`).
 2.  **Interaction**:
     -   If the mouse is close, we nudge the position towards the mouse (**Attraction**).
     -   On a click or touch release, we set a large velocity away from that point (**Repulsion**).

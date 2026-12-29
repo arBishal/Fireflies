@@ -21,7 +21,7 @@ There are no tests or linter. Verify with a build and by looking at it in the br
   - `useCanvas`: canvas sizing
   - `simulation/firefly.js`: creation and per-frame update. Keep it free of Vue and canvas; the 3D version will reuse it.
   - `rendering/drawFireflies.js`: drawing, with cached glow images
-- On a firefly, `dx/dy` is its permanent drift; `vx/vy` is the decaying impulse from a click.
+- On a firefly, `dx/dy` is its drift (constant speed, wandering direction); `vx/vy` is the decaying impulse from a click. `alpha` is derived from `phase`, its flash clock, so change `phase`, never `alpha`.
 
 ## Interface
 
