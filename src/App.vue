@@ -3,19 +3,22 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import FirefliesCanvas from './components/FirefliesCanvas.vue'
 import InfoPanel from './components/InfoPanel.vue'
 import SettingsPanel from './components/SettingsPanel.vue'
+import SoundPanel from './components/SoundPanel.vue'
 import { useEscapeKey } from './composables/useEscapeKey.js'
 import { useIdle } from './composables/useIdle.js'
 import { useSettings } from './composables/useSettings.js'
+import { useSound } from './composables/useSound.js'
 import { MODES } from './constants/constants.js'
 import { canHover, isTouch } from './utils/media.js'
 import { readStored, writeStored } from './utils/storage.js'
 
 const settings = useSettings()
+useSound(() => settings.sound)
 const selectedColors = computed(() => [settings.color])
 
 // --- Panels ---
 
-const openPanel = ref(null) // 'settings', 'info' or null
+const openPanel = ref(null) // 'sound', 'settings', 'info' or null
 const controls = ref(null)
 
 const togglePanel = (name) => {
@@ -113,6 +116,12 @@ const dismissHint = () => {
       :class="{ 'pointer-events-none opacity-0': isIdle }"
       @pointermove.stop
     >
+      <SoundPanel
+        :is-open="openPanel === 'sound'"
+        :sound="settings.sound"
+        @toggle="togglePanel('sound')"
+        @change="(sound) => (settings.sound = sound)"
+      />
       <SettingsPanel
         :is-open="openPanel === 'settings'"
         :settings="settings"

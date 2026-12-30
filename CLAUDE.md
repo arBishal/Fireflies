@@ -12,9 +12,10 @@ There are no tests or linter. Verify with a build and by looking at it in the br
 
 ## Architecture
 
-- `App.vue` owns all state: settings (`useSettings`, saved to localStorage and validated on load), which panel is open, idle hiding (`useIdle`) and the hint for each mode. `SettingsPanel` and `InfoPanel` only take props and emit.
+- `App.vue` owns all state: settings (`useSettings`, saved to localStorage and validated on load), which panel is open, idle hiding (`useIdle`) and the hint for each mode. `SoundPanel`, `SettingsPanel` and `InfoPanel` only take props and emit.
 - `--accent` is the current firefly color, set in `App.vue`. Interface styling uses it.
 - Speed, count and size settings are **indexes** into the `*_LEVELS` arrays in `constants/constants.js`, not values. Tuning numbers live there too. A new setting needs a default and a validator in `useSettings`.
+- `useSound` plays the chosen recording from `public/sounds/`. It must not create an `AudioContext` before the first interaction, or browsers block it.
 - `FirefliesCanvas.vue` runs the rAF loop, using:
   - `useFireflies`: population, creation, reactions to setting changes and resizes
   - `useLife`: the Life board, created the first time it is needed
