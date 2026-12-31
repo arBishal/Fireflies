@@ -1,7 +1,7 @@
 <script setup>
 import { useId } from 'vue'
 import { AdjustmentsHorizontalIcon } from '@heroicons/vue/24/outline'
-import { COLOR_OPTIONS, MODES } from '../constants/constants.js'
+import { BACKDROPS, COLOR_OPTIONS, MODES } from '../constants/constants.js'
 import ControlButton from './ControlButton.vue'
 import OptionIcon from './OptionIcon.vue'
 import PanelTransition from './PanelTransition.vue'
@@ -24,7 +24,16 @@ const ROWS = [
     label: 'Mode',
     options: [
       { label: 'Drift', value: MODES.DRIFT },
+      { label: 'Sync', value: MODES.SYNC },
       { label: 'Life', value: MODES.LIFE },
+    ],
+  },
+  {
+    key: 'backdrop',
+    label: 'Backdrop',
+    options: [
+      { label: 'Night', value: BACKDROPS.NIGHT },
+      { label: 'Meadow', value: BACKDROPS.MEADOW },
     ],
   },
   { key: 'countLevel', label: 'Population', options: levels('Few', 'Some', 'Many') },

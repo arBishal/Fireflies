@@ -1,5 +1,6 @@
 import { reactive, watch } from 'vue'
 import {
+  BACKDROPS,
   COLOR_OPTIONS,
   DEFAULT_COLOR,
   FIREFLY_COUNT_LEVELS,
@@ -14,6 +15,7 @@ const STORAGE_KEY = 'fireflies:settings'
 
 const DEFAULTS = {
   mode: MODES.DRIFT,
+  backdrop: BACKDROPS.MEADOW,
   countLevel: 1,
   speedLevel: 1,
   sizeLevel: 1,
@@ -25,6 +27,7 @@ const isIndexOf = (levels) => (v) => Number.isInteger(v) && v >= 0 && v < levels
 
 const VALIDATORS = {
   mode: (v) => Object.values(MODES).includes(v),
+  backdrop: (v) => Object.values(BACKDROPS).includes(v),
   countLevel: isIndexOf(FIREFLY_COUNT_LEVELS),
   speedLevel: isIndexOf(SPEED_LEVELS),
   sizeLevel: isIndexOf(SIZE_LEVELS),
@@ -37,7 +40,8 @@ const VALIDATORS = {
  * Stored values that are missing or no longer valid fall back to the defaults.
  */
 export function useSettings() {
-  const stored = readStored(STORAGE_KEY) ?? {}
+  const raw = readStored(STORAGE_KEY)
+  const stored = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
   const settings = reactive({ ...DEFAULTS })
 
   for (const [key, isValid] of Object.entries(VALIDATORS)) {

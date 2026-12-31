@@ -16,12 +16,37 @@ export function useSound(getSound) {
 
   let context = null // Created on the first interaction
   let playing = null // { sound, source, gain }
+  const fadingOut = new Set() // Track fading nodes so tab suspend/unmount cleans them up
   let suspendTimer = null
+
+  const cleanupEntry = (entry) => {
+    fadingOut.delete(entry)
+    entry.source.onended = null
+    try {
+      entry.source.disconnect()
+      entry.gain.disconnect()
+    } catch {
+      // Already disconnected
+    }
+  }
+
+  const stopFadingNow = () => {
+    for (const entry of [...fadingOut]) {
+      try {
+        entry.source.stop()
+      } catch {
+        // Already stopped
+      }
+      cleanupEntry(entry)
+    }
+  }
 
   const load = async (sound) => {
     const response = await fetch(SOUND_FILES[sound])
     if (!response.ok) throw new Error(`Could not load ${sound}`)
-    const buffer = await context.decodeAudioData(await response.arrayBuffer())
+    const bytes = await response.arrayBuffer()
+    if (!context || context.state === 'closed') throw new Error('AudioContext closed')
+    const buffer = await context.decodeAudioData(bytes)
     return { buffer, loopEnd: blendEnds(buffer, BLEND_SECONDS) }
   }
 
@@ -36,15 +61,23 @@ export function useSound(getSound) {
 
   const fadeTo = (gain, volume) => {
     const now = context.currentTime
-    gain.gain.cancelScheduledValues(now)
+    if (typeof gain.gain.cancelAndHoldAtTime === 'function') {
+      gain.gain.cancelAndHoldAtTime(now)
+    } else {
+      gain.gain.cancelScheduledValues(now)
+      gain.gain.setValueAtTime(gain.gain.value, now)
+    }
     gain.gain.setTargetAtTime(volume, now, FADE_SECONDS / 4) // Practically there after 4 steps
   }
 
   const fadeOut = () => {
     if (!playing) return
-    fadeTo(playing.gain, 0)
-    playing.source.stop(context.currentTime + FADE_SECONDS * 1.5)
+    const entry = playing
     playing = null
+    fadingOut.add(entry)
+    entry.source.onended = () => cleanupEntry(entry)
+    fadeTo(entry.gain, 0)
+    entry.source.stop(context.currentTime + FADE_SECONDS * 1.5)
   }
 
   const fadeIn = (sound, { buffer, loopEnd }) => {
@@ -64,9 +97,18 @@ export function useSound(getSound) {
   // Lets the device rest while there is nothing to hear
   const updateContext = () => {
     clearTimeout(suspendTimer)
-    if (document.hidden) context.suspend()
-    else if (SOUND_FILES[getSound()]) context.resume()
-    else suspendTimer = setTimeout(() => context.suspend(), FADE_SECONDS * 2000)
+    if (document.hidden) {
+      stopFadingNow()
+      context.suspend()
+    } else if (SOUND_FILES[getSound()]) {
+      context.resume()
+    } else {
+      suspendTimer = setTimeout(() => {
+        if (!context || SOUND_FILES[getSound()]) return
+        stopFadingNow()
+        context.suspend()
+      }, FADE_SECONDS * 2000)
+    }
   }
 
   const update = async () => {
@@ -114,6 +156,16 @@ export function useSound(getSound) {
     UNLOCK_EVENTS.forEach((event) => document.removeEventListener(event, unlock))
     document.removeEventListener('visibilitychange', handleVisibility)
     clearTimeout(suspendTimer)
+    stopFadingNow()
+    if (playing) {
+      try {
+        playing.source.stop()
+      } catch {
+        // Already stopped
+      }
+      cleanupEntry(playing)
+      playing = null
+    }
     context?.close()
     context = null
   })

@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, onBeforeUnmount, watch } from 'vue'
 import {
+  BACKDROPS,
   DEFAULT_COLOR,
   FIREFLY_CONFIG,
   FIREFLY_COUNT_LEVELS,
@@ -15,6 +16,7 @@ import { useFireflies } from '../composables/useFireflies.js'
 import { useLife } from '../composables/useLife.js'
 import { usePointer } from '../composables/usePointer.js'
 import { repelFireflies, updateFireflies } from '../simulation/firefly.js'
+import { drawMeadowBackdrop, drawMeadowForeground } from '../rendering/drawBackdrop.js'
 import { drawFireflies } from '../rendering/drawFireflies.js'
 import { prefersReducedMotion } from '../utils/media.js'
 
@@ -23,6 +25,11 @@ const props = defineProps({
     type: String,
     default: MODES.DRIFT,
     validator: (v) => Object.values(MODES).includes(v),
+  },
+  backdrop: {
+    type: String,
+    default: BACKDROPS.MEADOW,
+    validator: (v) => Object.values(BACKDROPS).includes(v),
   },
   speedLevel: {
     type: Number,
@@ -53,18 +60,20 @@ const { fireflies, updatePopulation } = useFireflies(props, width, height)
 const life = useLife(props, width, height)
 const { pointer, clearPointer, handleTouch, handleTouchEnd, handleClick } = usePointer((x, y) => {
   if (props.mode === MODES.LIFE) life.release(x, y)
-  else repelFireflies(fireflies, x, y)
+  else repelFireflies(fireflies, x, y, { ripple: props.mode === MODES.SYNC })
   emit('interact')
 })
 
 const FRAME_MS = 1000 / 60 // Speeds are tuned in 60fps frames
 const MAX_FRAME_STEP = 3 // Avoids a jump after returning to a background tab
+const GRASS_DEPTH_SPLIT = 0.55 // Distant fireflies glow behind the grass; closer ones weave in front
 
 let animationFrameId
 let lastFrameTime = null
 
-// How much of Life is showing: 0 is all Drift, 1 is all Life
+// How much of Life is showing: 0 is all free-flying (Drift/Sync), 1 is all Life
 let lifeShare = props.mode === MODES.LIFE ? 1 : 0
+let meadowShare = props.backdrop === BACKDROPS.MEADOW ? 1 : 0
 
 const startLife = () => {
   if (props.mode === MODES.LIFE) life.restart()
@@ -72,6 +81,7 @@ const startLife = () => {
 watch(() => props.mode, startLife)
 
 const flashDepth = prefersReducedMotion ? FIREFLY_CONFIG.REDUCED_FLASH_DEPTH : 1
+const showTrails = !prefersReducedMotion
 
 /**
  * The Main Animation Loop.
@@ -90,20 +100,48 @@ const animate = (now) => {
   const fade = dt / MODE_FADE_FRAMES
   lifeShare += Math.min(Math.max(target - lifeShare, -fade), fade)
 
+  const meadowTarget = props.backdrop === BACKDROPS.MEADOW ? 1 : 0
+  meadowShare += Math.min(Math.max(meadowTarget - meadowShare, -fade), fade)
+
   const speed = SPEED_LEVELS[props.speedLevel]
   const world = {
     width: width.value,
     height: height.value,
     speed,
     flashDepth,
+    sync: props.mode === MODES.SYNC,
     pointer,
   }
 
   ctx.clearRect(0, 0, width.value, height.value)
+  if (meadowShare > 0) {
+    drawMeadowBackdrop(ctx, width.value, height.value, pixelRatio.value, meadowShare)
+  }
+
   if (lifeShare < 1) {
     updateFireflies(fireflies, world, dt)
-    drawFireflies(ctx, fireflies, pixelRatio.value, 1 - lifeShare)
+    if (meadowShare > 0) {
+      drawFireflies(ctx, fireflies, pixelRatio.value, 1 - lifeShare, {
+        showTrails,
+        maxDepth: GRASS_DEPTH_SPLIT,
+      })
+    }
   }
+
+  if (meadowShare > 0) {
+    drawMeadowForeground(ctx, width.value, height.value, pixelRatio.value, meadowShare)
+  }
+
+  if (lifeShare < 1) {
+    drawFireflies(
+      ctx,
+      fireflies,
+      pixelRatio.value,
+      1 - lifeShare,
+      meadowShare > 0 ? { showTrails, minDepth: GRASS_DEPTH_SPLIT } : { showTrails },
+    )
+  }
+
   if (lifeShare > 0) {
     const pace = prefersReducedMotion ? speed * LIFE_CONFIG.REDUCED_SPEED : speed
     life.update({ speed: pace, pointer }, dt)

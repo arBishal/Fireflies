@@ -1,6 +1,6 @@
 <script setup>
 import { SpeakerXMarkIcon } from '@heroicons/vue/24/outline'
-import { MODES, SOUNDS } from '../constants/constants.js'
+import { BACKDROPS, MODES, SOUNDS } from '../constants/constants.js'
 
 // Draws a setting's option as a picture
 defineProps({
@@ -50,10 +50,27 @@ const GLIDER = [
     aria-hidden="true"
   >
     <template v-if="setting === 'mode'">
-      <!-- Drift: a wandering path. Life: a glider. -->
+      <!-- Drift: a wandering path. Sync: synchronized pulse rings. Life: a glider. -->
       <path v-if="value === MODES.DRIFT" d="M3 16c2.5-9 6.5-9 9-4s6.5 5 9-4" />
+      <g v-else-if="value === MODES.SYNC">
+        <circle cx="12" cy="12" r="2.25" fill="currentColor" stroke="none" />
+        <path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6" />
+        <path d="M5.2 5.5a9.2 9.2 0 0 0 0 13M18.8 5.5a9.2 9.2 0 0 1 0 13" />
+      </g>
       <g v-else fill="currentColor" stroke="none">
         <circle v-for="[x, y] in GLIDER" :key="`${x}-${y}`" :cx="x" :cy="y" r="2.25" />
+      </g>
+    </template>
+    <template v-else-if="setting === 'backdrop'">
+      <!-- Night: crescent moon. Meadow: rolling hills with a quiet star. -->
+      <path
+        v-if="value === BACKDROPS.NIGHT"
+        d="M17.5 14.5A6.5 6.5 0 0 1 9.5 6.5a6.5 6.5 0 1 0 8 8Z"
+      />
+      <g v-else>
+        <path d="M3 18c3-4 6-4 9-1.5s6 1.5 9-2.5" />
+        <path d="M3 20.5h18" />
+        <circle cx="16.5" cy="7.5" r="1.4" fill="currentColor" stroke="none" />
       </g>
     </template>
     <g v-else-if="setting === 'countLevel'" fill="currentColor" stroke="none">

@@ -2,7 +2,7 @@
 
 This document dives deep into the **mathematics** and **rendering logic** of the Fireflies simulation. It explains exactly how each firefly is born, how it moves, and how it interacts with the world. The math lives in `src/simulation/firefly.js` and the drawing in `src/rendering/drawFireflies.js`.
 
-Sections 1, 3 and 4 describe the default mode, Drift. Section 6 covers Life, where fireflies play Conway's Game of Life. The loop and the drawing are shared.
+Sections 1, 3 and 4 describe the free-flying modes, Drift and Sync. Section 6 covers Life, where fireflies play Conway's Game of Life. The loop and the drawing are shared.
 
 ## 1. The Anatomy of a Firefly 🧬
 
@@ -77,18 +77,21 @@ turn = turn * keep + WANDER_TURN * noise // Random, but pulled back towards zero
 ```
 Because the *turn rate* changes gradually, rather than the direction itself, paths curve smoothly instead of jittering. Speed never changes, only direction.
 
-### D. Flashing
-Each firefly has its own clock, `phase`, which runs from 0 to 1 over 3.3 to 5 seconds:
+### D. Flashing & Synchronization
+Each firefly has its own clock, `phase`, which runs from 0 to 1 over 3.7 to 5.3 seconds:
 ```javascript
 phase = (phase + dt / period) % 1
 ```
-Its opacity (`alpha`) follows from the phase:
-1.  **Flare** (first 35%): brightens softly.
-2.  **Fade** (the rest): dims more slowly.
+Its opacity (`alpha`) follows a biologically inspired pulse curve:
+1.  **Flare** (first 20%): quick, smooth bioluminescent ignition.
+2.  **Afterglow** (20% to 74%): long exponential luciferin decay tail.
+3.  **Dark pause** (74% to 100%): rests in the dark before reappearing further along its path.
 
-It fades out completely, but only for an instant. Brightness rises and falls at a steady rate, so fireflies linger neither at full brightness nor in the dark.
+While bright, each firefly also gets a gentle upward buoyancy nudge (`FLASH_LIFT`), echoing the soft upward "J-swoop" real male fireflies make while flashing. Each firefly also carries a `depth` layer (0.25 to 1) so distant ones appear smaller, dimmer and slower for natural meadow parallax.
 
-Everyone has a different period, so the swarm never settles into a pattern.
+In **Drift**, everyone stays on an independent clock, so the swarm never settles into a pattern.
+
+In **Sync**, nearby fireflies gently couple their flash phases (Kuramoto-style pulse coupling weighted by proximity and brightness). Starting from random clocks, the swarm gradually self-organizes into travelling waves and synchronized choruses. Moving the pointer gently coaxes nearby fireflies toward peak glow; clicking sends an outward flash ripple alongside the scatter so the swarm organically re-synchronizes.
 
 ### E. Reduced Motion
 For people who prefer reduced motion, fireflies only dim part of the way between flashes. In Life, generations pass at half speed. In the interface, panels, tooltips and buttons fade without scaling (Tailwind's `motion-safe:`).
@@ -152,13 +155,13 @@ A firefly stops counting as `repelled` once it has travelled past the interactio
 
 We use the standard 2D Context API (`ctx`).
 
-1.  **Clear Screen**:
+1.  **Clear Screen & Backdrop**:
     ```javascript
     ctx.clearRect(0, 0, width, height)
     ```
-    The black background is CSS on the canvas element, so clearing reveals it.
+    In **Night** backdrop mode, clearing reveals the pure black canvas. In **Meadow** mode, a pre-rendered off-screen twilight sky, faint stars, distant treeline and valley mist are drawn first (`src/rendering/drawBackdrop.js`), followed by distant fireflies, a thin foreground grass silhouette layer, and finally closer fireflies so insects naturally weave through the meadow.
 
-2.  **Draw Firefly**: each one is two pre-rendered images, a colored glow and a white center.
+2.  **Draw Firefly**: each one has two pre-rendered images—a colored glow (with subtle per-insect hue variation) and a warm-tinted luminous center—plus a faint persistence trail when moving (skipped under reduced motion).
     ```javascript
     ctx.globalCompositeOperation = 'lighter' // Overlapping lights add up
 
