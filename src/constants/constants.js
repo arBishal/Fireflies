@@ -12,7 +12,13 @@ export const LIFE_DENSITY_LEVELS = [260, 160, 100]
 
 export const MODES = {
   DRIFT: 'drift', // Fireflies fly freely, each flashing on its own clock
+  SYNC: 'sync', // Nearby fireflies gently nudge each other's flashes into waves
   LIFE: 'life', // Conway's Game of Life
+}
+
+export const BACKDROPS = {
+  NIGHT: 'night', // Pure black night
+  MEADOW: 'meadow', // Subtle twilight sky, distant treeline, and meadow grass
 }
 
 export const SOUNDS = {
@@ -53,9 +59,25 @@ export const FIREFLY_CONFIG = {
   MIN_ALPHA: 0, // Fireflies vanish for a moment between flashes
   MAX_ALPHA: 1,
 
-  // Flash cycle: flare up, then fade away
-  FLASH_PERIOD: [200, 300], // Frames at 60fps, so 3.3 to 5 seconds
-  FLASH_FLARE: 0.35, // Share of the cycle spent brightening. The rest is fading.
+  // Flash cycle: quick bioluminescent flare, long afterglow, then a dark pause
+  FLASH_PERIOD: [220, 320], // Frames at 60fps, so 3.7 to 5.3 seconds
+  FLASH_FLARE: 0.2, // Share of the cycle spent brightening
+  FLASH_ACTIVE: 0.74, // Share of the cycle before resting dark until the next pulse
+  FLASH_DECAY: 4.0, // Exponential tail steepness for the luciferin afterglow
+  FLASH_LIFT: 0.14, // Gentle upward courtship swoop while glowing
+
+  // Depth layers: distant fireflies appear smaller, slower, and dimmer
+  DEPTH_RANGE: [0.25, 1],
+  HUE_VARIATION: 8, // Subtle natural tint spread (degrees) around the chosen color
+
+  // Motion afterglow trail (disabled under reduced motion)
+  TRAIL_LENGTH: 5,
+  TRAIL_STEP_FRAMES: 2, // Frames between trail samples
+
+  // Synchronous mode: Kuramoto-style pulse coupling across nearby neighbors
+  SYNC_RADIUS: 260,
+  SYNC_STRENGTH: 0.0045, // Gentle phase nudge per frame toward glowing neighbors
+  SYNC_POINTER_PULL: 0.006, // Soft phase nudge toward peak glow near the pointer
 
   REDUCED_FLASH_DEPTH: 0.4, // How far fireflies dim for people who prefer reduced motion
 

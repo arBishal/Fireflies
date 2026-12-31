@@ -59,6 +59,15 @@ const GUIDES = {
       ? 'They gather where you hold, and scatter when you let go.'
       : 'They gather where you linger, and scatter when you click.',
   },
+  [MODES.SYNC]: {
+    hintKey: 'fireflies:sync-hint-seen',
+    hint: isTouch
+      ? 'Hold to coax their glow. Let go to ripple the wave.'
+      : 'Watch them fall into rhythm. Click to send a flash ripple.',
+    instructions: isTouch
+      ? 'Nearby fireflies gently match each other’s flash rhythm until the swarm breathes in waves. Hold to coax them, let go to ripple the pattern.'
+      : 'Nearby fireflies gently match each other’s flash rhythm until the swarm breathes in waves. Click to scatter and send a flash ripple.',
+  },
   [MODES.LIFE]: {
     hintKey: 'fireflies:life-hint-seen',
     hint: isTouch ? 'Tap to release a traveller.' : 'Click to release a traveller.',
@@ -87,6 +96,7 @@ const dismissHint = () => {
   <main :style="{ '--accent': settings.color }">
     <FirefliesCanvas
       :mode="settings.mode"
+      :backdrop="settings.backdrop"
       :speed-level="settings.speedLevel"
       :count-level="settings.countLevel"
       :size-level="settings.sizeLevel"

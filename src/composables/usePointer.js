@@ -46,11 +46,15 @@ export function usePointer(onRelease) {
 
   onMounted(() => {
     window.addEventListener('pointermove', handlePointerMove)
+    window.addEventListener('pointercancel', clearPointer)
+    window.addEventListener('blur', clearPointer)
     document.addEventListener('mouseleave', clearPointer)
   })
 
   onBeforeUnmount(() => {
     window.removeEventListener('pointermove', handlePointerMove)
+    window.removeEventListener('pointercancel', clearPointer)
+    window.removeEventListener('blur', clearPointer)
     document.removeEventListener('mouseleave', clearPointer)
   })
 

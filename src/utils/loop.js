@@ -6,7 +6,9 @@
  * @returns {number} Where the loop should jump back to the start, in seconds
  */
 export const blendEnds = (buffer, blend) => {
-  const overlap = Math.floor(blend * buffer.sampleRate)
+  const overlap = Math.min(Math.floor(blend * buffer.sampleRate), Math.floor(buffer.length / 2))
+  if (overlap <= 0) return buffer.length / buffer.sampleRate
+
   const loopLength = buffer.length - overlap
 
   for (let channel = 0; channel < buffer.numberOfChannels; channel++) {

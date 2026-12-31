@@ -105,6 +105,7 @@ export function useFireflies(props, width, height) {
         fireflies.forEach((f) => {
           f.x *= scaleX
           f.y *= scaleY
+          if (f.trail) f.trail.length = 0
         })
       }
       // Recalculate count for new screen size

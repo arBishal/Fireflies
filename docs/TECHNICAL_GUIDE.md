@@ -18,7 +18,7 @@ Think of components as Lego blocks. Each one has a specific job.
 
 ### 1. `App.vue` (The Conductor)
 This is the root component. It holds the **Source of Truth** for the entire application:
--   **Settings**, from `useSettings`: `mode`, `speedLevel`, `countLevel`, `sizeLevel`, `color` and `sound`.
+-   **Settings**, from `useSettings`: `mode`, `backdrop`, `speedLevel`, `countLevel`, `sizeLevel`, `color` and `sound`.
 -   **Which panel is open**: sound, settings, about, or none. Only one can be open at a time.
 -   **Whether the controls are hidden**, and whether to show a mode's hint, which stays until the first click or tap in that mode.
 
@@ -39,7 +39,7 @@ This is where the magic happens. It doesn't use HTML elements for fireflies (whi
     3.  Draws every firefly as a glowing circle.
 -   **Reactivity**: It passes its props to `useFireflies`, which uses Vue's **`watch`** feature. When `App.vue` changes a prop (like `countLevel`), a watcher detects this change and immediately adds or removes fireflies to match the new count.
 -   **Input**: It uses `usePointer` to handle mouse and touch events. With a mouse, moving attracts and clicking scatters. On touch, holding attracts and releasing scatters. Browsers also fire a synthetic click after a tap, so clicks arriving within half a second of a touch ending are ignored.
--   **Modes**: In **Drift**, fireflies fly freely. In **Life**, they play Conway's Game of Life, and a click or tap releases a glider or spaceship instead of scattering. Switching fades one mode into the other over 1.5 seconds, and only visible modes are updated.
+-   **Modes & Backdrops**: In **Drift**, fireflies fly and flash freely. In **Sync**, nearby fireflies gently couple their flash clocks into organic waves, and clicking sends an outward flash ripple. In **Life**, they play Conway's Game of Life, and a click or tap releases a glider or spaceship. Switching modes or toggling between the **Night** and **Meadow** backdrops crossfades smoothly over 1.5 seconds.
 
 ### 3. `SettingsPanel.vue` (The Steering Wheel)
 A button that opens a panel of labelled choices.
@@ -80,7 +80,8 @@ Three parts are plain JavaScript with no Vue in them:
     -   **Drift**: Moving each firefly along its own gently curving path.
     -   **Flashing**: Brightening and dimming each firefly on its own clock.
 -   **`src/simulation/life.js`**: The Game of Life board and its rules.
--   **`src/rendering/drawFireflies.js`**: Draws the fireflies and their glow onto the canvas.
+-   **`src/rendering/drawFireflies.js`**: Draws the fireflies, subtle trails and cached glow sprites.
+-   **`src/rendering/drawBackdrop.js`**: Draws and caches the optional Meadow backdrop (twilight sky, distant treeline and foreground grass silhouettes).
 
 The firefly array is deliberately **not** reactive. It changes on every frame and only the canvas reads it, so having Vue track it would cost time for no benefit.
 
