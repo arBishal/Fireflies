@@ -18,8 +18,8 @@ Think of components as Lego blocks. Each one has a specific job.
 
 ### 1. `App.vue` (The Conductor)
 This is the root component. It holds the **Source of Truth** for the entire application:
--   **Settings**, from `useSettings`: `mode`, `speedLevel`, `countLevel`, `sizeLevel` and `color`.
--   **Which panel is open**: settings, about, or neither. Only one can be open at a time.
+-   **Settings**, from `useSettings`: `mode`, `speedLevel`, `countLevel`, `sizeLevel`, `color` and `sound`.
+-   **Which panel is open**: sound, settings, about, or none. Only one can be open at a time.
 -   **Whether the controls are hidden**, and whether to show a mode's hint, which stays until the first click or tap in that mode.
 
 **How it connects:**
@@ -43,15 +43,18 @@ This is where the magic happens. It doesn't use HTML elements for fireflies (whi
 
 ### 3. `SettingsPanel.vue` (The Steering Wheel)
 A button that opens a panel of labelled choices.
--   It uses a **loop (`v-for`)** over a `ROWS` list to render the mode, population, speed and size rows. Color has its own row. `OptionIcon.vue` draws each option as a picture, such as more dots or a bigger circle.
+-   It uses a **loop (`v-for`)** over a `ROWS` list to render every setting except sound. `OptionIcon.vue` draws each option as a picture, such as more dots, a bigger circle or a color swatch.
 -   Each row is a group of real radio inputs, visually hidden inside their labels. That gives arrow-key and screen-reader support for free.
 -   It emits a `change` event with the setting's name and new value.
 
-### 4. `InfoPanel.vue` (The Story)
+### 4. `SoundPanel.vue` (The Night)
+A speaker button that opens a small panel with the sound choices. Its icon shows whether sound is on.
+
+### 5. `InfoPanel.vue` (The Story)
 A button that opens a short note about the project. It fetches the repo's star count from the GitHub API the first time it is opened.
 
-### 5. Shared pieces
--   **`ControlButton.vue`**: The round icon button used by both panels, with a `Tooltip.vue`.
+### 6. Shared pieces
+-   **`ControlButton.vue`**: The round icon button used by all three panels, with a `Tooltip.vue`.
 -   **`PanelTransition.vue`**: The open and close animation, using Vue's `Transition`.
 
 ---
@@ -64,6 +67,7 @@ Instead of putting all logic inside components, we extract common logic into reu
 -   **`useFireflies.js`**: Manages the *data* of the fireflies array. It creates fireflies with random position, size, drift and brightness, and responds to changes in population, size, color and window size.
 -   **`useLife.js`**: Manages the Game of Life board: creating it when first needed, starting over, and responding to changes in settings and window size.
 -   **`usePointer.js`**: Tracks the mouse or finger that attracts fireflies, and reports clicks and touch releases.
+-   **`useSound.js`**: Plays the chosen night sound with the Web Audio API. See [Sound](#sound).
 -   **`useSettings.js`**: Holds the settings and saves them to `localStorage`. Saved values that are no longer valid fall back to the defaults.
 -   **`useIdle.js`**: Reports when nothing has happened for 4 seconds, so `App.vue` can hide the controls. It never reports idle while a panel is open or a control is in use.
 -   **`useEscapeKey.js`**: Runs a callback when Escape is pressed, used to close the open panel.
@@ -79,6 +83,19 @@ Three parts are plain JavaScript with no Vue in them:
 -   **`src/rendering/drawFireflies.js`**: Draws the fireflies and their glow onto the canvas.
 
 The firefly array is deliberately **not** reactive. It changes on every frame and only the canvas reads it, so having Vue track it would cost time for no benefit.
+
+---
+
+## Sound
+
+Two one-minute recordings of crickets, in `public/sounds/`, can play in the background. Sound is off by default, and a recording is only downloaded once someone chooses it.
+
+-   **Starting**: Browsers block sound until the first click, tap or key press. If sound was left on last time, it starts then.
+-   **Looping**: `src/utils/loop.js` blends the last 4 seconds of a recording into its start, so you can't hear where it repeats.
+-   **Fading**: Sounds fade in, out and into each other over about 2 seconds.
+-   **Resting**: Audio is suspended while the tab is hidden, and after sound is turned off.
+
+The recordings are public domain (CC0), from Freesound: [Field](https://freesound.org/s/175020) by sengjinn and [Pond](https://freesound.org/s/481883) by parret. To remove one, delete its file and its entries in `SOUNDS`, `SOUND_FILES` and `SoundPanel.vue`. Anyone who had chosen it goes back to silence.
 
 ---
 

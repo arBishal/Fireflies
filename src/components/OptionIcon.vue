@@ -1,5 +1,6 @@
 <script setup>
-import { MODES } from '../constants/constants.js'
+import { SpeakerXMarkIcon } from '@heroicons/vue/24/outline'
+import { MODES, SOUNDS } from '../constants/constants.js'
 
 // Draws a setting's option as a picture
 defineProps({
@@ -36,7 +37,9 @@ const GLIDER = [
 </script>
 
 <template>
+  <SpeakerXMarkIcon v-if="value === SOUNDS.OFF" class="size-5" aria-hidden="true" />
   <svg
+    v-else
     viewBox="0 0 24 24"
     class="size-5"
     fill="none"
@@ -56,9 +59,21 @@ const GLIDER = [
     <g v-else-if="setting === 'countLevel'" fill="currentColor" stroke="none">
       <circle v-for="[x, y] in DOTS[value]" :key="`${x}-${y}`" :cx="x" :cy="y" r="2" />
     </g>
+    <template v-else-if="setting === 'sound'">
+      <!-- Field: blades of grass. Pond: ripples. -->
+      <path
+        v-if="value === SOUNDS.FIELD"
+        d="M4 20c1-4 1-7-1-10M9 20c0-6 1-11 4-16M14 20c0-4 1-7 4-10M20 20c-1-2-1-4 1-6"
+      />
+      <path
+        v-else
+        d="M3 8c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0s3-1.5 4.5 0s3 1.5 4.5 0M3 15c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0s3-1.5 4.5 0s3 1.5 4.5 0"
+      />
+    </template>
     <template v-else-if="setting === 'speedLevel'">
       <path v-for="x in CHEVRONS[value]" :key="x" :d="`M${x - 2.5} 6.5l5 5.5l-5 5.5`" />
     </template>
+    <circle v-else-if="setting === 'color'" cx="12" cy="12" r="9.5" :fill="value" stroke="none" />
     <circle v-else cx="12" cy="12" :r="RADII[value]" fill="currentColor" stroke="none" />
   </svg>
 </template>

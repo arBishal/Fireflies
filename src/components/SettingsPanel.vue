@@ -30,6 +30,11 @@ const ROWS = [
   { key: 'countLevel', label: 'Population', options: levels('Few', 'Some', 'Many') },
   { key: 'speedLevel', label: 'Speed', options: levels('Slow', 'Normal', 'Fast') },
   { key: 'sizeLevel', label: 'Size', options: levels('Small', 'Medium', 'Large') },
+  {
+    key: 'color',
+    label: 'Color',
+    options: COLOR_OPTIONS.map(({ name, value }) => ({ label: name, value })),
+  },
 ]
 
 const optionClass = (isSelected) => [
@@ -74,26 +79,6 @@ const optionClass = (isSelected) => [
             @change="emit('change', row.key, option.value)"
           />
           <OptionIcon :setting="row.key" :value="option.value" />
-        </label>
-      </div>
-
-      <div role="radiogroup" aria-label="Color" class="flex items-center gap-1">
-        <span class="flex-1 text-neutral-100/80" aria-hidden="true">Color</span>
-        <label
-          v-for="color in COLOR_OPTIONS"
-          :key="color.value"
-          :title="color.name"
-          :class="optionClass(settings.color === color.value)"
-        >
-          <input
-            type="radio"
-            class="sr-only"
-            :name="`${panelId}-color`"
-            :aria-label="color.name"
-            :checked="settings.color === color.value"
-            @change="emit('change', 'color', color.value)"
-          />
-          <span class="size-4 rounded-full" :style="{ backgroundColor: color.value }"></span>
         </label>
       </div>
     </div>

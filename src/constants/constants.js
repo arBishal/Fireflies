@@ -15,6 +15,24 @@ export const MODES = {
   LIFE: 'life', // Conway's Game of Life
 }
 
+export const SOUNDS = {
+  OFF: 'off',
+  FIELD: 'field',
+  POND: 'pond',
+}
+
+// Both are public domain (CC0). To remove one, delete it here, above and in SoundPanel.
+export const SOUND_FILES = {
+  [SOUNDS.FIELD]: '/sounds/field.mp3', // By sengjinn: https://freesound.org/s/175020
+  [SOUNDS.POND]: '/sounds/pond.mp3', // By parret: https://freesound.org/s/481883
+}
+
+export const SOUND_CONFIG = {
+  VOLUME: 5, // The recordings are very quiet, so this raises them
+  FADE_SECONDS: 2,
+  BLEND_SECONDS: 4, // Overlap that hides the point where a recording loops
+}
+
 // Color palette options
 export const COLOR_OPTIONS = [
   { name: 'Yellow', value: '#e0ff14' },
