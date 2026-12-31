@@ -156,7 +156,7 @@ We use the standard 2D Context API (`ctx`).
     ```javascript
     ctx.clearRect(0, 0, width, height)
     ```
-    The black background is CSS on the canvas element, so clearing reveals it.
+    The canvas is transparent, so clearing reveals the background canvas behind it.
 
 2.  **Draw Firefly**: each one is two pre-rendered images, a colored glow and a white center.
     ```javascript
@@ -178,6 +178,17 @@ Gradients are only built once per color and size, on small off-screen canvases, 
 
 ### Switching Modes
 Each mode has its own fireflies. While switching, both are updated and drawn, with an extra `opacity` that fades one out as the other fades in over `MODE_FADE_FRAMES`.
+
+### The Mangrove
+`paintMangrove.js` paints seven layers of forest, from far to near. Each layer covers the last, and gets its own ground, canopy, trees and undergrowth.
+
+- **Depth** comes from size and tone. Far layers are thin and close to the color of the mist; the nearest is large and almost black. A veil of low mist separates each layer from the next.
+- **Height**: a layer's `ground` is how far down the screen its ground starts. The nearest three are past 1, below the screen, so their trunks have no foot.
+- **Trees** are tapering limbs that lean, fork and grow branches. A branch splits into thinner ones, and leaves grow where it ends.
+- **Leaf color** varies slightly from clump to clump. Without that, they merge into one dark shape.
+- **Grain**: colors this dark have only a few shades between them, so smooth gradients show bands. `addGrain` hides these with a little random noise.
+
+Leaves have their own random sequence, so changing them never moves a tree. The canvas uses `willReadFrequently`, which paints on the CPU: this many shapes can crash the graphics process.
 
 ---
 

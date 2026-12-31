@@ -1,6 +1,6 @@
 <script setup>
 import { SpeakerXMarkIcon } from '@heroicons/vue/24/outline'
-import { MODES, SOUNDS } from '../constants/constants.js'
+import { BACKGROUNDS, MODES, SOUNDS } from '../constants/constants.js'
 
 // Draws a setting's option as a picture
 defineProps({
@@ -69,6 +69,14 @@ const GLIDER = [
         v-else
         d="M3 8c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0s3-1.5 4.5 0s3 1.5 4.5 0M3 15c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0s3-1.5 4.5 0s3 1.5 4.5 0"
       />
+    </template>
+    <template v-else-if="setting === 'background'">
+      <!-- Mangrove: a tree on its spreading roots. Sky: a moon. -->
+      <path
+        v-if="value === BACKGROUNDS.MANGROVE"
+        d="M7 13a4 4 0 0 1-.8-7.9a6 6 0 0 1 11.6 0a4 4 0 0 1-.8 7.9zM12 9v12M12 15c-.5 3.5-4 2.5-5.5 6M12 15c.5 3.5 4 2.5 5.5 6"
+      />
+      <path v-else d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
     </template>
     <template v-else-if="setting === 'speedLevel'">
       <path v-for="x in CHEVRONS[value]" :key="x" :d="`M${x - 2.5} 6.5l5 5.5l-5 5.5`" />

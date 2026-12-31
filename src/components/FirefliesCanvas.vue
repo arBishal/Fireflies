@@ -127,7 +127,7 @@ onBeforeUnmount(() => {
 <template>
   <canvas
     ref="canvas"
-    class="fixed inset-0 pointer-events-auto touch-pinch-zoom bg-black"
+    class="fixed inset-0 pointer-events-auto touch-pinch-zoom"
     @click="handleClick"
     @touchstart.passive="handleTouch"
     @touchmove.passive="handleTouch"

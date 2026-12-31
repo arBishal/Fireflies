@@ -1,5 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import BackgroundCanvas from './components/BackgroundCanvas.vue'
+import BackgroundPanel from './components/BackgroundPanel.vue'
 import FirefliesCanvas from './components/FirefliesCanvas.vue'
 import InfoPanel from './components/InfoPanel.vue'
 import SettingsPanel from './components/SettingsPanel.vue'
@@ -18,7 +20,7 @@ const selectedColors = computed(() => [settings.color])
 
 // --- Panels ---
 
-const openPanel = ref(null) // 'sound', 'settings', 'info' or null
+const openPanel = ref(null) // 'sound', 'background', 'settings', 'info' or null
 const controls = ref(null)
 
 const togglePanel = (name) => {
@@ -85,6 +87,7 @@ const dismissHint = () => {
 
 <template>
   <main :style="{ '--accent': settings.color }">
+    <BackgroundCanvas :background="settings.background" />
     <FirefliesCanvas
       :mode="settings.mode"
       :speed-level="settings.speedLevel"
@@ -121,6 +124,12 @@ const dismissHint = () => {
         :sound="settings.sound"
         @toggle="togglePanel('sound')"
         @change="(sound) => (settings.sound = sound)"
+      />
+      <BackgroundPanel
+        :is-open="openPanel === 'background'"
+        :background="settings.background"
+        @toggle="togglePanel('background')"
+        @change="(background) => (settings.background = background)"
       />
       <SettingsPanel
         :is-open="openPanel === 'settings'"

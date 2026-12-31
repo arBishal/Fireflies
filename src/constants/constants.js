@@ -15,6 +15,11 @@ export const MODES = {
   LIFE: 'life', // Conway's Game of Life
 }
 
+export const BACKGROUNDS = {
+  SKY: 'sky', // A plain night sky
+  MANGROVE: 'mangrove', // A forest modelled on the Sundarbans
+}
+
 export const SOUNDS = {
   OFF: 'off',
   FIELD: 'field',

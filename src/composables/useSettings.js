@@ -1,5 +1,6 @@
 import { reactive, watch } from 'vue'
 import {
+  BACKGROUNDS,
   COLOR_OPTIONS,
   DEFAULT_COLOR,
   FIREFLY_COUNT_LEVELS,
@@ -18,6 +19,7 @@ const DEFAULTS = {
   speedLevel: 1,
   sizeLevel: 1,
   color: DEFAULT_COLOR,
+  background: BACKGROUNDS.SKY,
   sound: SOUNDS.OFF,
 }
 
@@ -29,6 +31,7 @@ const VALIDATORS = {
   speedLevel: isIndexOf(SPEED_LEVELS),
   sizeLevel: isIndexOf(SIZE_LEVELS),
   color: (v) => COLOR_OPTIONS.some((option) => option.value === v),
+  background: (v) => Object.values(BACKGROUNDS).includes(v),
   sound: (v) => Object.values(SOUNDS).includes(v),
 }
 

@@ -18,8 +18,8 @@ Think of components as Lego blocks. Each one has a specific job.
 
 ### 1. `App.vue` (The Conductor)
 This is the root component. It holds the **Source of Truth** for the entire application:
--   **Settings**, from `useSettings`: `mode`, `speedLevel`, `countLevel`, `sizeLevel`, `color` and `sound`.
--   **Which panel is open**: sound, settings, about, or none. Only one can be open at a time.
+-   **Settings**, from `useSettings`: `mode`, `speedLevel`, `countLevel`, `sizeLevel`, `color`, `background` and `sound`.
+-   **Which panel is open**: sound, background, settings, about, or none. Only one can be open at a time.
 -   **Whether the controls are hidden**, and whether to show a mode's hint, which stays until the first click or tap in that mode.
 
 **How it connects:**
@@ -41,20 +41,23 @@ This is where the magic happens. It doesn't use HTML elements for fireflies (whi
 -   **Input**: It uses `usePointer` to handle mouse and touch events. With a mouse, moving attracts and clicking scatters. On touch, holding attracts and releasing scatters. Browsers also fire a synthetic click after a tap, so clicks arriving within half a second of a touch ending are ignored.
 -   **Modes**: In **Drift**, fireflies fly freely. In **Life**, they play Conway's Game of Life, and a click or tap releases a glider or spaceship instead of scattering. Switching fades one mode into the other over 1.5 seconds, and only visible modes are updated.
 
-### 3. `SettingsPanel.vue` (The Steering Wheel)
+### 3. `BackgroundCanvas.vue` (The Scenery)
+A second canvas, behind the fireflies, showing the night sky or the mangrove forest. It is still, so it costs nothing per frame. See [Background](#background).
+
+### 4. `SettingsPanel.vue` (The Steering Wheel)
 A button that opens a panel of labelled choices.
--   It uses a **loop (`v-for`)** over a `ROWS` list to render every setting except sound. `OptionIcon.vue` draws each option as a picture, such as more dots, a bigger circle or a color swatch.
+-   It uses a **loop (`v-for`)** over a `ROWS` list to render every setting except sound and background. `OptionIcon.vue` draws each option as a picture, such as more dots, a bigger circle or a color swatch.
 -   Each row is a group of real radio inputs, visually hidden inside their labels. That gives arrow-key and screen-reader support for free.
 -   It emits a `change` event with the setting's name and new value.
 
-### 4. `SoundPanel.vue` (The Night)
-A speaker button that opens a small panel with the sound choices. Its icon shows whether sound is on.
+### 5. `SoundPanel.vue` and `BackgroundPanel.vue` (The Night)
+Two buttons, each opening a small panel with the choices for one setting. The speaker icon also shows whether sound is on. Both are built on `ChoicePanel.vue`, which holds the button, the panel and the radio inputs.
 
-### 5. `InfoPanel.vue` (The Story)
+### 6. `InfoPanel.vue` (The Story)
 A button that opens a short note about the project. It fetches the repo's star count from the GitHub API the first time it is opened.
 
-### 6. Shared pieces
--   **`ControlButton.vue`**: The round icon button used by all three panels, with a `Tooltip.vue`.
+### 7. Shared pieces
+-   **`ControlButton.vue`**: The round icon button used by all four panels, with a `Tooltip.vue`.
 -   **`PanelTransition.vue`**: The open and close animation, using Vue's `Transition`.
 
 ---
@@ -68,11 +71,12 @@ Instead of putting all logic inside components, we extract common logic into reu
 -   **`useLife.js`**: Manages the Game of Life board: creating it when first needed, starting over, and responding to changes in settings and window size.
 -   **`usePointer.js`**: Tracks the mouse or finger that attracts fireflies, and reports clicks and touch releases.
 -   **`useSound.js`**: Plays the chosen night sound with the Web Audio API. See [Sound](#sound).
+-   **`useBackground.js`**: Has the chosen background painted, and painted again when the window changes size.
 -   **`useSettings.js`**: Holds the settings and saves them to `localStorage`. Saved values that are no longer valid fall back to the defaults.
 -   **`useIdle.js`**: Reports when nothing has happened for 4 seconds, so `App.vue` can hide the controls. It never reports idle while a panel is open or a control is in use.
 -   **`useEscapeKey.js`**: Runs a callback when Escape is pressed, used to close the open panel.
 
-Three parts are plain JavaScript with no Vue in them:
+These parts are plain JavaScript with no Vue in them:
 
 -   **`src/simulation/firefly.js`**: The physics engine. It creates fireflies and contains the math for:
     -   **Attraction**: Moving towards the mouse.
@@ -81,8 +85,22 @@ Three parts are plain JavaScript with no Vue in them:
     -   **Flashing**: Brightening and dimming each firefly on its own clock.
 -   **`src/simulation/life.js`**: The Game of Life board and its rules.
 -   **`src/rendering/drawFireflies.js`**: Draws the fireflies and their glow onto the canvas.
+-   **`src/rendering/paintMangrove.js`** and **`paintSky.js`**: Paint the backgrounds.
 
 The firefly array is deliberately **not** reactive. It changes on every frame and only the canvas reads it, so having Vue track it would cost time for no benefit.
+
+---
+
+## Background
+
+Both backgrounds are drawn by code, so there are no images to download. The mangrove forest is modelled on the Sundarbans and seen by a firefly at mid-height: near trunks pass right through the view, and only far trees show the ground.
+
+-   **Painting**: The forest has thousands of leaves and can take a second or two. A [web worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API) (`src/rendering/backgroundWorker.js`) paints it off the main thread, so the fireflies move from the start. Browsers that can't do this paint it on the main thread, with a short pause.
+-   **Fading**: Each finished picture fades in over the one before it.
+-   **Resizing**: The picture is stretched to cover the window until a new one is ready. Small height changes are ignored, because phones make them whenever their toolbars come and go.
+-   **Same forest every time**: Everything is placed at random, but from a fixed seed, so a screen size always gets the same trees.
+
+How the forest is drawn is covered in the [internals guide](./PHYSICS_&_CANVAS_INTERNALS.md). To add a background, add it to `BACKGROUNDS`, `PAINTERS` in `paintBackground.js`, `BackgroundPanel.vue` and `OptionIcon.vue`.
 
 ---
 
