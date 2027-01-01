@@ -6,6 +6,7 @@ import FirefliesCanvas from './components/FirefliesCanvas.vue'
 import InfoPanel from './components/InfoPanel.vue'
 import SettingsPanel from './components/SettingsPanel.vue'
 import SoundPanel from './components/SoundPanel.vue'
+import { useBackground } from './composables/useBackground.js'
 import { useEscapeKey } from './composables/useEscapeKey.js'
 import { useIdle } from './composables/useIdle.js'
 import { useSettings } from './composables/useSettings.js'
@@ -16,6 +17,8 @@ import { readStored, writeStored } from './utils/storage.js'
 
 const settings = useSettings()
 useSound(() => settings.sound)
+const pictures = useBackground(() => settings.background)
+const trees = computed(() => pictures.value.slice(1)) // The ones fireflies can pass behind
 const selectedColors = computed(() => [settings.color])
 
 // --- Panels ---
@@ -87,13 +90,14 @@ const dismissHint = () => {
 
 <template>
   <main :style="{ '--accent': settings.color }">
-    <BackgroundCanvas :background="settings.background" />
+    <BackgroundCanvas :image="pictures[0]?.image" />
     <FirefliesCanvas
       :mode="settings.mode"
       :speed-level="settings.speedLevel"
       :count-level="settings.countLevel"
       :size-level="settings.sizeLevel"
       :selected-colors="selectedColors"
+      :trees="trees"
       @interact="dismissHint"
     />
 

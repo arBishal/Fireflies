@@ -91,20 +91,24 @@ const drawCentered = (ctx, image, x, y, pixelRatio) => {
  * @param {CanvasRenderingContext2D} ctx - Context scaled to CSS pixels
  * @param {Array} fireflies
  * @param {number} pixelRatio - Canvas pixels per CSS pixel
- * @param {number} [opacity] - Of all of them together, to fade a mode in or out
+ * @param {number} opacity - Of all of them together, to fade a mode in or out
+ * @param {{x: number, y: number}} [view] - From createView. Shifts near fireflies more than far ones.
  */
-export const drawFireflies = (ctx, fireflies, pixelRatio, opacity = 1) => {
+export const drawFireflies = (ctx, fireflies, pixelRatio, opacity, view) => {
   ctx.globalCompositeOperation = 'lighter'
   for (const f of fireflies) {
-    if (f.alpha * opacity < MIN_VISIBLE) continue
+    const strength = BRIGHTNESS * opacity * (f.light ?? 1)
+    if (f.alpha * strength < MIN_VISIBLE) continue
     const { glow, core } = getImages(f.color, f.r, pixelRatio)
+    const x = view ? f.x + view.x * f.depth : f.x
+    const y = view ? f.y + view.y * f.depth : f.y
 
-    ctx.globalAlpha = f.alpha * BRIGHTNESS * opacity
-    drawCentered(ctx, glow, f.x, f.y, pixelRatio)
+    ctx.globalAlpha = f.alpha * strength
+    drawCentered(ctx, glow, x, y, pixelRatio)
 
     // The center dims faster than the color, so fading fireflies glow instead of turning grey
-    ctx.globalAlpha = f.alpha ** 3 * BRIGHTNESS * opacity
-    drawCentered(ctx, core, f.x, f.y, pixelRatio)
+    ctx.globalAlpha = f.alpha ** 3 * strength
+    drawCentered(ctx, core, x, y, pixelRatio)
   }
   ctx.globalAlpha = 1
   ctx.globalCompositeOperation = 'source-over'

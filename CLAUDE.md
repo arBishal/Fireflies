@@ -16,16 +16,18 @@ There are no tests or linter. Verify with a build and by looking at it in the br
 - `--accent` is the current firefly color, set in `App.vue`. Interface styling uses it.
 - Speed, count and size settings are **indexes** into the `*_LEVELS` arrays in `constants/constants.js`, not values. Tuning numbers live there too. A new setting needs a default and a validator in `useSettings`.
 - `useSound` plays the chosen recording from `public/sounds/`. It must not create an `AudioContext` before the first interaction, or browsers block it.
-- `BackgroundCanvas.vue` sits behind the fireflies. `useBackground` paints the chosen scene once in a worker (`rendering/backgroundWorker.js`), with a main-thread fallback. `rendering/paintMangrove.js` is seeded: any new or removed `random`/`range` call moves every tree after it.
+- `useBackground` (in `App.vue`) paints the chosen scene as pictures, back to front. The first goes to `BackgroundCanvas.vue`; the rest are trees that `FirefliesCanvas.vue` draws between the fireflies by depth (`useTrees`). It paints once in a worker (`rendering/backgroundWorker.js`), with a main-thread fallback. `rendering/paintMangrove.js` is seeded: any new or removed `random`/`range` call moves every tree after it.
 - `FirefliesCanvas.vue` runs the rAF loop, using:
   - `useFireflies`: population, creation, reactions to setting changes and resizes
   - `useLife`: the Life board, created the first time it is needed
   - `usePointer`: attraction point, clicks and touch releases
   - `useCanvas`: canvas sizing
   - `simulation/firefly.js`: creation and per-frame update. Keep it free of Vue and canvas; the 3D version will reuse it.
+  - `simulation/view.js`: the moving viewpoint, for parallax in Drift. Same constraint.
   - `simulation/life.js`: Conway's rules and the board. Same constraint.
   - `rendering/drawFireflies.js`: drawing, with cached glow images
 - On a firefly, `dx/dy` is its drift (constant speed, wandering direction); `vx/vy` is the decaying impulse from a click. `alpha` is derived from `phase`, its flash clock, so change `phase`, never `alpha`.
+- A firefly's `depth` (0 far, 1 near) sets its size, light and speed. It appears at `x + view.x * depth`, so compare the pointer with that, not `x`. Life is flat.
 - In Life there is a firefly per cell, lit or not. `lit` is the rule state; `alpha` eases towards it.
 
 ## Interface

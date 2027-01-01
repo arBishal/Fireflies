@@ -9,10 +9,10 @@ const IGNORED_HEIGHT_CHANGE = 120
 /**
  * Paints the chosen background, and again when the window changes size.
  * @param {() => string} getBackground - One of BACKGROUNDS
- * @returns {import('vue').ShallowRef} The finished picture, or null until the first one is ready
+ * @returns {import('vue').ShallowRef<{image: CanvasImageSource, depth: number}[]>} From back to front. Empty until the first ones are ready.
  */
 export function useBackground(getBackground) {
-  const picture = shallowRef(null)
+  const pictures = shallowRef([])
   let worker = null
   let resizeTimer
   let requested = null
@@ -23,9 +23,10 @@ export function useBackground(getBackground) {
   }
 
   const paintHere = (scene) => {
-    const canvas = document.createElement('canvas')
-    paintBackground(canvas, scene)
-    picture.value = canvas
+    const painted = paintBackground(scene, (width, height) =>
+      Object.assign(document.createElement('canvas'), { width, height }),
+    )
+    pictures.value = painted.map(({ canvas, depth }) => ({ image: canvas, depth }))
   }
 
   const paint = () => {
@@ -47,7 +48,7 @@ export function useBackground(getBackground) {
       type: 'module',
     })
     worker.onmessage = ({ data }) => {
-      picture.value = data
+      pictures.value = data
       stopWorker()
     }
     worker.onerror = () => {
@@ -80,5 +81,5 @@ export function useBackground(getBackground) {
     stopWorker()
   })
 
-  return picture
+  return pictures
 }

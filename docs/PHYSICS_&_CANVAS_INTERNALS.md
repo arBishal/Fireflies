@@ -14,13 +14,16 @@ const firefly = {
   x: Math.random() * width,
   y: Math.random() * height,
   
-  // Base Velocity (Drift)
-  dx: Math.random() * (maxSpeed - minSpeed) + minSpeed,
-  dy: Math.random() * (maxSpeed - minSpeed) + minSpeed,
+  depth: randomDepth(), // 0 is the farthest, 1 the nearest
+
+  // Base Velocity (Drift), scaled by depth
+  dx: (Math.random() * (maxSpeed - minSpeed) + minSpeed) * pace,
+  dy: (Math.random() * (maxSpeed - minSpeed) + minSpeed) * pace,
   turn: 0, // How fast the drift direction is turning
   
   // Appearance
-  r: Math.random() * (maxSize - minSize) + minSize, // Radius
+  r, // Radius, worked out from depth
+  light, // Overall brightness, worked out from depth
   
   // Flashing
   phase: Math.random(), // Position in the flash cycle, 0 to 1
@@ -67,7 +70,7 @@ This creates the constant, soothing movement.
 ### B. Screen Edges
 The two axes behave differently:
 -   **Left and right bounce**: if `x < 0` or `x > canvasWidth`, place the firefly on the edge and point `dx` and `vx` back inward.
--   **Top and bottom wrap**: if `y < 0`, set `y = canvasHeight`; if `y > canvasHeight`, set `y = 0`.
+-   **Top and bottom wrap**: if `y < 0`, set `y = canvasHeight`; if `y > canvasHeight`, set `y = 0`. In practice both limits sit a little beyond the screen, so a firefly is out of sight before it wraps.
 
 ### C. Wandering
 A constant drift would look like straight, robotic lines. So each firefly has a small turn rate that rotates its drift direction a little every frame:
@@ -90,8 +93,20 @@ It fades out completely, but only for an instant. Brightness rises and falls at 
 
 Everyone has a different period, so the swarm never settles into a pattern.
 
-### E. Reduced Motion
-For people who prefer reduced motion, fireflies only dim part of the way between flashes. In Life, generations pass at half speed. In the interface, panels, tooltips and buttons fade without scaling (Tailwind's `motion-safe:`).
+### E. Depth and Parallax
+Each firefly has a fixed `depth`. Far ones are smaller, dimmer and slower, and only a few are very near. How many are far, in the middle and near is set in `BANDS`. The ranges are in `DEPTH_CONFIG`.
+
+The viewpoint also moves (`src/simulation/view.js`): it leans towards the pointer and always sways a little, so touch screens get the effect too. When it moves, near things slide further than far ones, which is what gives a scene depth:
+```javascript
+screenX = x + view.x * depth
+screenY = y + view.y * depth
+```
+`x` and `y` themselves don't change. Attraction and scattering measure from the shifted position, so they match what you see. The mangrove's two nearest layers of trees have a depth too (`DEPTH_CONFIG.TREES`). They slide by the same rule and hide the fireflies behind them. Each covers over half the screen, so most fireflies are kept in front of them, or the scene would look empty.
+
+Life stays flat, in front of the trees, because shifting its cells would break up the shapes.
+
+### F. Reduced Motion
+For people who prefer reduced motion, the viewpoint stays still and fireflies only dim part of the way between flashes. In Life, generations pass at half speed. In the interface, panels, tooltips and buttons fade without scaling (Tailwind's `motion-safe:`).
 
 ---
 
@@ -180,7 +195,7 @@ Gradients are only built once per color and size, on small off-screen canvases, 
 Each mode has its own fireflies. While switching, both are updated and drawn, with an extra `opacity` that fades one out as the other fades in over `MODE_FADE_FRAMES`.
 
 ### The Mangrove
-`paintMangrove.js` paints seven layers of forest, from far to near. Each layer covers the last, and gets its own ground, canopy, trees and undergrowth.
+`paintMangrove.js` paints seven layers of forest, from far to near. Each layer covers the last, and gets its own ground, canopy, trees and undergrowth. The nearest two go on see-through pictures of their own.
 
 - **Depth** comes from size and tone. Far layers are thin and close to the color of the mist; the nearest is large and almost black. A veil of low mist separates each layer from the next.
 - **Height**: a layer's `ground` is how far down the screen its ground starts. The nearest three are past 1, below the screen, so their trunks have no foot.

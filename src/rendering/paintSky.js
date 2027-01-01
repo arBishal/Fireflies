@@ -10,9 +10,10 @@ const SHADES = [
 
 /**
  * Paints a plain night sky, a little lighter towards the bottom.
- * @param {HTMLCanvasElement|OffscreenCanvas} canvas - Already at its final size
+ * @param {() => HTMLCanvasElement|OffscreenCanvas} newCanvas
  */
-export const paintSky = (canvas) => {
+export const paintSky = (newCanvas) => {
+  const canvas = newCanvas()
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
   const sky = ctx.createLinearGradient(0, 0, 0, canvas.height)
   for (const [stop, color] of SHADES) sky.addColorStop(stop, color)
@@ -20,4 +21,5 @@ export const paintSky = (canvas) => {
   ctx.fillStyle = sky
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   addGrain(ctx)
+  return [{ canvas, depth: 0 }]
 }

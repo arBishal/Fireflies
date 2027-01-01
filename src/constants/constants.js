@@ -1,5 +1,5 @@
 // Value mappings for each preset level
-export const FIREFLY_COUNT_LEVELS = [40, 80, 120]
+export const FIREFLY_COUNT_LEVELS = [70, 140, 210]
 export const SPEED_LEVELS = [0.5, 1, 2]
 export const SIZE_LEVELS = [
   { min: 1, max: 3 },
@@ -16,6 +16,7 @@ export const MODES = {
 }
 
 export const BACKGROUNDS = {
+  NONE: 'none', // Plain black
   SKY: 'sky', // A plain night sky
   MANGROVE: 'mangrove', // A forest modelled on the Sundarbans
 }
@@ -74,6 +75,27 @@ export const FIREFLY_CONFIG = {
   REPEL_FORCE: 3,
   REPEL_MULTIPLIER: 2,
   ATTRACTION_STRENGTH: 0.01,
+}
+
+// Drift has depth: 0 is the farthest firefly, 1 the nearest. Pairs are [farthest, nearest].
+export const DEPTH_CONFIG = {
+  // Where they are: far, middle and near. Shares add up to 1.
+  BANDS: [
+    { share: 0.4, range: [0, 0.3] },
+    { share: 0.47, range: [0.3, 0.7] },
+    { share: 0.13, range: [0.7, 1] },
+  ],
+  SIZE: [0.6, 1.3], // Of the smallest and largest size in the chosen level
+  SPEED: [0.45, 1.5],
+  LIGHT: [0.65, 1],
+
+  TREES: [0.2, 0.45], // Where the mangrove's two nearest layers stand
+
+  // Parallax: how far the nearest fireflies shift as the view moves, in CSS pixels
+  LEAN: 60, // Towards the pointer
+  LEAN_FRAMES: 40,
+  SWAY: 14, // On its own
+  SWAY_FRAMES: 1500, // 25 seconds
 }
 
 export const MODE_FADE_FRAMES = 90 // How long one mode takes to fade into the other

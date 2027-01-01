@@ -13,8 +13,10 @@ import {
 import { useCanvas } from '../composables/useCanvas.js'
 import { useFireflies } from '../composables/useFireflies.js'
 import { useLife } from '../composables/useLife.js'
+import { useTrees } from '../composables/useTrees.js'
 import { usePointer } from '../composables/usePointer.js'
 import { repelFireflies, updateFireflies } from '../simulation/firefly.js'
+import { createView, updateView } from '../simulation/view.js'
 import { drawFireflies } from '../rendering/drawFireflies.js'
 import { prefersReducedMotion } from '../utils/media.js'
 
@@ -44,6 +46,8 @@ const props = defineProps({
     default: () => [DEFAULT_COLOR],
     validator: (v) => v.length > 0 && v.every((c) => /^#[0-9A-F]{6}$/i.test(c)),
   },
+  // The background's nearest trees, from useBackground
+  trees: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['interact'])
@@ -51,9 +55,11 @@ const emit = defineEmits(['interact'])
 const { canvas, width, height, pixelRatio } = useCanvas()
 const { fireflies, updatePopulation } = useFireflies(props, width, height)
 const life = useLife(props, width, height)
+const trees = useTrees(() => props.trees)
+const view = createView()
 const { pointer, clearPointer, handleTouch, handleTouchEnd, handleClick } = usePointer((x, y) => {
   if (props.mode === MODES.LIFE) life.release(x, y)
-  else repelFireflies(fireflies, x, y)
+  else repelFireflies(fireflies, x, y, view)
   emit('interact')
 })
 
@@ -72,6 +78,25 @@ const startLife = () => {
 watch(() => props.mode, startLife)
 
 const flashDepth = prefersReducedMotion ? FIREFLY_CONFIG.REDUCED_FLASH_DEPTH : 1
+
+/**
+ * Draws Drift and the trees from far to near, so trees hide the fireflies behind them.
+ */
+const drawScene = (ctx, world, driftShare) => {
+  const drawBetween = (from, to) => {
+    if (driftShare <= 0) return
+    const group = fireflies.filter((f) => f.depth >= from && f.depth < to)
+    drawFireflies(ctx, group, pixelRatio.value, driftShare, view)
+  }
+
+  let from = 0
+  for (const tree of trees.getTrees()) {
+    drawBetween(from, tree.depth)
+    trees.draw(ctx, tree, world)
+    from = tree.depth
+  }
+  drawBetween(from, Infinity)
+}
 
 /**
  * The Main Animation Loop.
@@ -97,13 +122,15 @@ const animate = (now) => {
     speed,
     flashDepth,
     pointer,
+    view,
   }
 
+  if (!prefersReducedMotion) updateView(view, world, dt)
+  if (lifeShare < 1) updateFireflies(fireflies, world, dt)
+  trees.update(dt)
+
   ctx.clearRect(0, 0, width.value, height.value)
-  if (lifeShare < 1) {
-    updateFireflies(fireflies, world, dt)
-    drawFireflies(ctx, fireflies, pixelRatio.value, 1 - lifeShare)
-  }
+  drawScene(ctx, world, 1 - lifeShare)
   if (lifeShare > 0) {
     const pace = prefersReducedMotion ? speed * LIFE_CONFIG.REDUCED_SPEED : speed
     life.update({ speed: pace, pointer }, dt)

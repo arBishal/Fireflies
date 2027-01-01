@@ -42,7 +42,7 @@ This is where the magic happens. It doesn't use HTML elements for fireflies (whi
 -   **Modes**: In **Drift**, fireflies fly freely. In **Life**, they play Conway's Game of Life, and a click or tap releases a glider or spaceship instead of scattering. Switching fades one mode into the other over 1.5 seconds, and only visible modes are updated.
 
 ### 3. `BackgroundCanvas.vue` (The Scenery)
-A second canvas, behind the fireflies, showing the night sky or the mangrove forest. It is still, so it costs nothing per frame. See [Background](#background).
+A second canvas, behind the fireflies, showing the mangrove forest, the night sky or plain black. It is still, so it costs nothing per frame. The mangrove's nearest trees are not on it: `FirefliesCanvas` draws those, so fireflies can pass behind them. See [Background](#background).
 
 ### 4. `SettingsPanel.vue` (The Steering Wheel)
 A button that opens a panel of labelled choices.
@@ -67,11 +67,12 @@ A button that opens a short note about the project. It fetches the repo's star c
 Instead of putting all logic inside components, we extract common logic into reusable functions (files in `src/composables/`). This keeps components clean.
 
 -   **`useCanvas.js`**: Handles resizing the canvas when the window size changes. It listens for the `resize` event and updates width/height. On high-DPI screens it gives the canvas extra pixels (up to 2x) so it stays sharp, while all positions stay in CSS pixels.
--   **`useFireflies.js`**: Manages the *data* of the fireflies array. It creates fireflies with random position, size, drift and brightness, and responds to changes in population, size, color and window size.
+-   **`useFireflies.js`**: Manages the *data* of the fireflies array. It creates fireflies with random position, depth, drift and flash timing, and responds to changes in population, size, color and window size.
 -   **`useLife.js`**: Manages the Game of Life board: creating it when first needed, starting over, and responding to changes in settings and window size.
 -   **`usePointer.js`**: Tracks the mouse or finger that attracts fireflies, and reports clicks and touch releases.
 -   **`useSound.js`**: Plays the chosen night sound with the Web Audio API. See [Sound](#sound).
 -   **`useBackground.js`**: Has the chosen background painted, and painted again when the window changes size.
+-   **`useTrees.js`**: Fades the nearest trees in and out, and draws them shifted by the view.
 -   **`useSettings.js`**: Holds the settings and saves them to `localStorage`. Saved values that are no longer valid fall back to the defaults.
 -   **`useIdle.js`**: Reports when nothing has happened for 4 seconds, so `App.vue` can hide the controls. It never reports idle while a panel is open or a control is in use.
 -   **`useEscapeKey.js`**: Runs a callback when Escape is pressed, used to close the open panel.
@@ -83,9 +84,10 @@ These parts are plain JavaScript with no Vue in them:
     -   **Repulsion**: Scattering away when clicked.
     -   **Drift**: Moving each firefly along its own gently curving path.
     -   **Flashing**: Brightening and dimming each firefly on its own clock.
+-   **`src/simulation/view.js`**: The viewpoint, whose movement creates the parallax.
 -   **`src/simulation/life.js`**: The Game of Life board and its rules.
 -   **`src/rendering/drawFireflies.js`**: Draws the fireflies and their glow onto the canvas.
--   **`src/rendering/paintMangrove.js`** and **`paintSky.js`**: Paint the backgrounds.
+-   **`src/rendering/paintMangrove.js`**, **`paintSky.js`** and **`paintNone.js`**: Paint the backgrounds.
 
 The firefly array is deliberately **not** reactive. It changes on every frame and only the canvas reads it, so having Vue track it would cost time for no benefit.
 
@@ -93,9 +95,11 @@ The firefly array is deliberately **not** reactive. It changes on every frame an
 
 ## Background
 
-Both backgrounds are drawn by code, so there are no images to download. The mangrove forest is modelled on the Sundarbans and seen by a firefly at mid-height: near trunks pass right through the view, and only far trees show the ground.
+The backgrounds are drawn by code, so there are no images to download. The mangrove forest is modelled on the Sundarbans and seen by a firefly at mid-height: near trunks pass right through the view, and only far trees show the ground.
 
 -   **Painting**: The forest has thousands of leaves and can take a second or two. A [web worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API) (`src/rendering/backgroundWorker.js`) paints it off the main thread, so the fireflies move from the start. Browsers that can't do this paint it on the main thread, with a short pause.
+-   **Layers**: A background is one or more pictures. The first is solid. The mangrove has two more, see-through, each with a `depth` among the fireflies. On every frame, fireflies and trees are drawn from far to near.
+-   **Room to slide**: Pictures reach a little past the screen (`OVERSCAN`), so moving trees never show an edge.
 -   **Fading**: Each finished picture fades in over the one before it.
 -   **Resizing**: The picture is stretched to cover the window until a new one is ready. Small height changes are ignored, because phones make them whenever their toolbars come and go.
 -   **Same forest every time**: Everything is placed at random, but from a fixed seed, so a screen size always gets the same trees.
@@ -106,9 +110,9 @@ How the forest is drawn is covered in the [internals guide](./PHYSICS_&_CANVAS_I
 
 ## Sound
 
-Two one-minute recordings of crickets, in `public/sounds/`, can play in the background. Sound is off by default, and a recording is only downloaded once someone chooses it.
+Two one-minute recordings of crickets, in `public/sounds/`, can play in the background. Field is the default. A recording is only downloaded when it is about to play, so nothing is fetched before the first interaction or while the choice is None.
 
--   **Starting**: Browsers block sound until the first click, tap or key press. If sound was left on last time, it starts then.
+-   **Starting**: Browsers block sound until the first click, tap or key press. The chosen sound starts then.
 -   **Looping**: `src/utils/loop.js` blends the last 4 seconds of a recording into its start, so you can't hear where it repeats.
 -   **Fading**: Sounds fade in, out and into each other over about 2 seconds.
 -   **Resting**: Audio is suspended while the tab is hidden, and after sound is turned off.

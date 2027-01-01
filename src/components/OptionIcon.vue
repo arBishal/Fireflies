@@ -1,5 +1,5 @@
 <script setup>
-import { SpeakerXMarkIcon } from '@heroicons/vue/24/outline'
+import { NoSymbolIcon, SpeakerXMarkIcon } from '@heroicons/vue/24/outline'
 import { BACKGROUNDS, MODES, SOUNDS } from '../constants/constants.js'
 
 // Draws a setting's option as a picture
@@ -38,6 +38,7 @@ const GLIDER = [
 
 <template>
   <SpeakerXMarkIcon v-if="value === SOUNDS.OFF" class="size-5" aria-hidden="true" />
+  <NoSymbolIcon v-else-if="value === BACKGROUNDS.NONE" class="size-5" aria-hidden="true" />
   <svg
     v-else
     viewBox="0 0 24 24"

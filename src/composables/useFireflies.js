@@ -1,6 +1,6 @@
 import { watch } from 'vue'
 import { FIREFLY_COUNT_LEVELS, SIZE_LEVELS, BREAKPOINTS } from '../constants/constants.js'
-import { createFirefly, randomRadius } from '../simulation/firefly.js'
+import { createFirefly, radiusAt } from '../simulation/firefly.js'
 
 /**
  * Manages the population of fireflies.
@@ -59,12 +59,12 @@ export function useFireflies(props, width, height) {
   }
 
   /**
-   * Gives every firefly a new random size within the selected range.
+   * Resizes every firefly to the selected range, keeping its depth.
    */
   const updateSizes = () => {
     const sizeRange = SIZE_LEVELS[props.sizeLevel]
     fireflies.forEach((f) => {
-      f.r = randomRadius(sizeRange)
+      f.r = radiusAt(sizeRange, f.depth)
     })
   }
 

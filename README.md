@@ -15,10 +15,11 @@ Built with **Vue 3** and the **Canvas API**, fireflies drift naturally across th
 
 ## Features
 
+- **Depth**: Near fireflies are larger, brighter and quicker. Distant ones pass behind the trees, and everything shifts as you move.
 - **Interactive Physics**: Fireflies gather around your cursor or finger, and scatter when you click or let go.
 - **Two Modes**: Watch fireflies drift freely, or play Conway's Game of Life and release travelling shapes with a click.
-- **Night Sounds**: Listen to crickets in a field or by a pond. Off until you choose one.
-- **Backgrounds**: A plain night sky, or a dense mangrove forest inspired by the Sundarbans.
+- **Night Sounds**: Listen to crickets in a field or by a pond. Starts with your first click, tap or key press, and can be turned off.
+- **Backgrounds**: A dense mangrove forest inspired by the Sundarbans, a plain night sky, or none at all.
 - **Settings**: Adjust mode, population, speed, size and color in real time. Your choices are remembered.
 - **Out of the Way**: Controls fade out when you're idle and return when you move.
 - **Responsive Design**: Optimized for both desktop and mobile experiences.

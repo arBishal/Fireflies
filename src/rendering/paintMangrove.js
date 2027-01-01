@@ -1,3 +1,4 @@
+import { DEPTH_CONFIG } from '../constants/constants.js'
 import { addGrain } from './grain.js'
 
 /*
@@ -32,6 +33,7 @@ const UP = -Math.PI / 2
  *   branches: per trunk
  *   shrubs, dates, nipas: [average gap, shortest, tallest]
  *   spikes:   height of the breathing roots
+ *   depth:    starts a new see-through picture, at this depth among the fireflies
  */
 const LAYERS = [
   {
@@ -95,6 +97,7 @@ const LAYERS = [
     hasBark: true,
   },
   {
+    depth: DEPTH_CONFIG.TREES[0],
     ground: 1.22,
     trunk: [0.036, 0.062],
     every: 0.145,
@@ -105,6 +108,7 @@ const LAYERS = [
     hasBark: true,
   },
   {
+    depth: DEPTH_CONFIG.TREES[1],
     ground: 1.35,
     trunk: [0.056, 0.096],
     every: 0.27,
@@ -132,14 +136,23 @@ const toneOf = (layer, offset = 0) => mix(FAR, NEAR, Math.min(1, Math.max(0, lay
 
 /**
  * Paints the forest. This takes a second or more, so keep it off the main thread.
- * @param {HTMLCanvasElement|OffscreenCanvas} canvas - Already at its final size
+ * @param {() => HTMLCanvasElement|OffscreenCanvas} newCanvas
  * @param {number} w - Width in CSS pixels
  * @param {number} h - Height in CSS pixels
  * @param {number} pixelRatio
  */
-export const paintMangrove = (canvas, w, h, pixelRatio) => {
-  // willReadFrequently paints on the CPU. This many shapes can crash the graphics process.
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+export const paintMangrove = (newCanvas, w, h, pixelRatio) => {
+  const pictures = []
+  let ctx // Of the picture being painted
+
+  const startPicture = (depth) => {
+    const canvas = newCanvas()
+    // willReadFrequently paints on the CPU. This many shapes can crash the graphics process.
+    ctx = canvas.getContext('2d', { willReadFrequently: true })
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
+    ctx.lineCap = 'round'
+    pictures.push({ canvas, depth })
+  }
 
   const random = seededRandom(TREE_SEED)
   const range = (min, max) => min + random() * (max - min)
@@ -514,6 +527,7 @@ export const paintMangrove = (canvas, w, h, pixelRatio) => {
 
   // Mist glowing softly between the trees, a little right of center
   const paintMist = () => {
+    const { canvas } = ctx
     const image = ctx.createImageData(canvas.width, canvas.height)
     const pixels = image.data
     let i = 0
@@ -599,11 +613,12 @@ export const paintMangrove = (canvas, w, h, pixelRatio) => {
     ctx.fillRect(0, top, w, h * 0.25)
   }
 
+  startPicture(0)
   paintMist()
-  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
-  ctx.lineCap = 'round'
 
   LAYERS.forEach((layer, n) => {
+    if (layer.depth) startPicture(layer.depth)
+
     const isNearest = n === LAYERS.length - 1
     const ground = layer.ground * h
     const nextGround = (isNearest ? 1.03 : LAYERS[n + 1].ground) * h
@@ -643,5 +658,6 @@ export const paintMangrove = (canvas, w, h, pixelRatio) => {
     if (!isNearest) paintVeil(n, ground)
   })
 
-  addGrain(ctx)
+  pictures.forEach(({ canvas }) => addGrain(canvas.getContext('2d')))
+  return pictures
 }

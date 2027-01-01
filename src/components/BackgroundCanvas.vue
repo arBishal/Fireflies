@@ -1,21 +1,18 @@
 <script setup>
 import { ref, watch } from 'vue'
-import { useBackground } from '../composables/useBackground.js'
-import { BACKGROUNDS } from '../constants/constants.js'
+import { OVERSCAN } from '../rendering/paintBackground.js'
 
 const props = defineProps({
-  background: {
-    type: String,
-    required: true,
-    validator: (v) => Object.values(BACKGROUNDS).includes(v),
-  },
+  image: { type: Object, default: null }, // Any CanvasImageSource, or null until one is ready
 })
-
-const picture = useBackground(() => props.background)
 
 // A new key makes a new canvas, so each picture fades in over the last
 const pictureId = ref(0)
-watch(picture, () => pictureId.value++, { flush: 'sync' })
+watch(
+  () => props.image,
+  () => pictureId.value++,
+  { flush: 'sync' },
+)
 
 const vPicture = {
   mounted(canvas, { value: image }) {
@@ -24,6 +21,13 @@ const vPicture = {
     canvas.getContext('2d').drawImage(image, 0, 0)
     image.close?.()
   },
+}
+
+const covering = {
+  top: `${-OVERSCAN}px`,
+  left: `${-OVERSCAN}px`,
+  width: `calc(100% + ${OVERSCAN * 2}px)`,
+  height: `calc(100% + ${OVERSCAN * 2}px)`,
 }
 </script>
 
@@ -35,10 +39,11 @@ const vPicture = {
     leave-active-class="transition-opacity duration-1500"
   >
     <canvas
-      v-if="picture"
+      v-if="image"
       :key="pictureId"
-      v-picture="picture"
-      class="pointer-events-none fixed inset-0 size-full object-cover"
+      v-picture="image"
+      class="pointer-events-none fixed max-w-none object-cover"
+      :style="covering"
       aria-hidden="true"
     ></canvas>
   </Transition>

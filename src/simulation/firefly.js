@@ -1,13 +1,19 @@
-import { FIREFLY_CONFIG } from '../constants/constants.js'
+import { DEPTH_CONFIG, FIREFLY_CONFIG } from '../constants/constants.js'
 import { randomBetween } from '../utils/random.js'
 
 // Plain simulation logic: no Vue, no canvas. Times (dt) are in 60fps frames.
 
+const between = ([far, near], depth) => far + (near - far) * depth
+
 /**
- * Picks a random radius within a size level.
+ * A firefly's radius. Nearer ones look larger.
  * @param {{min: number, max: number}} sizeRange
+ * @param {number} depth - 0 (farthest) to 1 (nearest)
  */
-export const randomRadius = (sizeRange) => randomBetween(sizeRange.min, sizeRange.max)
+export const radiusAt = ({ min, max }, depth) => {
+  const [farthest, nearest] = DEPTH_CONFIG.SIZE
+  return between([min * farthest, max * nearest], depth)
+}
 
 /**
  * Brightness at a point in the flash cycle: a soft flare, then a longer fade.
@@ -20,6 +26,13 @@ export const flashBrightness = (phase) => {
   return phase < flare ? phase / flare : (1 - phase) / (1 - flare)
 }
 
+const randomDepth = () => {
+  let pick = Math.random()
+  const band = DEPTH_CONFIG.BANDS.find(({ share }) => (pick -= share) < 0)
+  // Rounding can leave a sliver beyond the last band
+  return randomBetween(...(band ?? DEPTH_CONFIG.BANDS.at(-1)).range)
+}
+
 // flashDepth is how far a firefly dims between flashes: 1 is all the way, 0 not at all
 const alphaAt = (phase, flashDepth = 1) => {
   const { MIN_ALPHA, MAX_ALPHA } = FIREFLY_CONFIG
@@ -27,7 +40,7 @@ const alphaAt = (phase, flashDepth = 1) => {
 }
 
 /**
- * Creates a firefly with randomized position, size, drift and flash timing.
+ * Creates a firefly with randomized position, depth, drift and flash timing.
  * @param {number} width - World width
  * @param {number} height - World height
  * @param {{min: number, max: number}} sizeRange - Radius range
@@ -35,15 +48,19 @@ const alphaAt = (phase, flashDepth = 1) => {
  */
 export const createFirefly = (width, height, sizeRange, color) => {
   const phase = Math.random()
+  const depth = randomDepth()
+  const pace = between(DEPTH_CONFIG.SPEED, depth)
 
   return {
     x: randomBetween(0, width),
     y: randomBetween(0, height),
-    r: randomRadius(sizeRange),
+    depth, // 0 (farthest) to 1 (nearest)
+    r: radiusAt(sizeRange, depth),
+    light: between(DEPTH_CONFIG.LIGHT, depth), // Distant ones are dimmer
 
     // Drift. The direction wanders, the speed stays the same.
-    dx: randomBetween(...FIREFLY_CONFIG.SPEED_RANGE_X),
-    dy: randomBetween(...FIREFLY_CONFIG.SPEED_RANGE_Y),
+    dx: randomBetween(...FIREFLY_CONFIG.SPEED_RANGE_X) * pace,
+    dy: randomBetween(...FIREFLY_CONFIG.SPEED_RANGE_Y) * pace,
     turn: 0, // Current turn per frame, in radians
 
     // Flash cycle. Each firefly has its own rhythm.
@@ -65,15 +82,16 @@ export const createFirefly = (width, height, sizeRange, color) => {
 /**
  * Pushes every firefly within the interaction radius away from a point.
  * @param {Array} fireflies
- * @param {number} x
- * @param {number} y
+ * @param {number} x - On screen
+ * @param {number} y - On screen
+ * @param {{x: number, y: number}} view - From createView
  */
-export const repelFireflies = (fireflies, x, y) => {
+export const repelFireflies = (fireflies, x, y, view) => {
   const speed = FIREFLY_CONFIG.REPEL_FORCE * FIREFLY_CONFIG.REPEL_MULTIPLIER
 
   for (const f of fireflies) {
-    const dx = f.x - x
-    const dy = f.y - y
+    const dx = f.x + view.x * f.depth - x
+    const dy = f.y + view.y * f.depth - y
     const dist = Math.hypot(dx, dy)
     if (dist >= FIREFLY_CONFIG.INTERACTION_RADIUS) continue
 
@@ -130,11 +148,12 @@ const applyScatter = (f, dt) => {
   if (traveled > FIREFLY_CONFIG.INTERACTION_RADIUS + f.r) f.repelled = false
 }
 
-const attract = (f, pointer, dt) => {
+const attract = (f, pointer, view, dt) => {
   if (f.repelled || pointer.x === null) return
 
-  const dx = pointer.x - f.x
-  const dy = pointer.y - f.y
+  // Measured from where the firefly appears on screen
+  const dx = pointer.x - (f.x + view.x * f.depth)
+  const dy = pointer.y - (f.y + view.y * f.depth)
   if (Math.hypot(dx, dy) >= FIREFLY_CONFIG.INTERACTION_RADIUS) return
 
   const strength = 1 - (1 - FIREFLY_CONFIG.ATTRACTION_STRENGTH) ** dt
@@ -153,8 +172,11 @@ const keepInside = (f, width, height) => {
     f.dx = -Math.abs(f.dx)
     f.vx = -Math.abs(f.vx)
   }
-  if (f.y < 0) f.y = height
-  else if (f.y > height) f.y = 0
+
+  // Wrap only once out of sight, glow and parallax included, so none pop in or out
+  const margin = f.r * 4 + 6 + (DEPTH_CONFIG.LEAN + DEPTH_CONFIG.SWAY) * f.depth
+  if (f.y < -margin) f.y = height + margin
+  else if (f.y > height + margin) f.y = -margin
 }
 
 /**
@@ -166,15 +188,16 @@ const keepInside = (f, width, height) => {
  * @param {number} world.speed - Drift speed multiplier
  * @param {number} [world.flashDepth] - How far fireflies dim between flashes, 0 to 1
  * @param {{x: ?number, y: ?number}} world.pointer - Attraction point, null when absent
+ * @param {{x: number, y: number}} world.view - From createView
  * @param {number} dt - Elapsed time in 60fps frames (1 = 1/60s)
  */
 export const updateFireflies = (fireflies, world, dt) => {
-  const { width, height, speed, flashDepth, pointer } = world
+  const { width, height, speed, flashDepth, pointer, view } = world
 
   for (const f of fireflies) {
     flash(f, flashDepth, dt)
     applyScatter(f, dt)
-    attract(f, pointer, dt)
+    attract(f, pointer, view, dt)
     wander(f, dt * speed) // Scaled by speed so faster fireflies follow the same curves
     f.x += f.dx * speed * dt
     f.y += f.dy * speed * dt

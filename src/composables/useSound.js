@@ -7,7 +7,7 @@ const UNLOCK_EVENTS = ['click', 'touchend', 'keydown']
 
 /**
  * Plays the chosen background sound on a loop, fading between choices.
- * Nothing is downloaded until a sound is chosen.
+ * Nothing is downloaded before the first interaction, or while sound is off.
  * @param {() => string} getSound - One of SOUNDS
  */
 export function useSound(getSound) {

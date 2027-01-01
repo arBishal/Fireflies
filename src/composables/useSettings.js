@@ -19,8 +19,8 @@ const DEFAULTS = {
   speedLevel: 1,
   sizeLevel: 1,
   color: DEFAULT_COLOR,
-  background: BACKGROUNDS.SKY,
-  sound: SOUNDS.OFF,
+  background: BACKGROUNDS.MANGROVE,
+  sound: SOUNDS.FIELD,
 }
 
 const isIndexOf = (levels) => (v) => Number.isInteger(v) && v >= 0 && v < levels.length

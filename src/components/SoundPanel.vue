@@ -11,9 +11,9 @@ defineProps({
 const emit = defineEmits(['toggle', 'change'])
 
 const OPTIONS = [
-  { label: 'Off', value: SOUNDS.OFF },
   { label: 'Field', value: SOUNDS.FIELD },
   { label: 'Pond', value: SOUNDS.POND },
+  { label: 'None', value: SOUNDS.OFF },
 ]
 </script>
 
