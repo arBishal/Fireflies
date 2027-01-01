@@ -19,6 +19,7 @@ export const BACKGROUNDS = {
   NONE: 'none', // Plain black
   SKY: 'sky', // A plain night sky
   MANGROVE: 'mangrove', // A forest modelled on the Sundarbans
+  CANOPY: 'canopy', // Treetops, seen lying on the forest floor
 }
 
 export const SOUNDS = {
@@ -89,7 +90,7 @@ export const DEPTH_CONFIG = {
   SPEED: [0.45, 1.5],
   LIGHT: [0.65, 1],
 
-  TREES: [0.2, 0.45], // Where the mangrove's two nearest layers stand
+  TREES: [0.2, 0.45], // Where a forest's two nearest layers stand
 
   // Parallax: how far the nearest fireflies shift as the view moves, in CSS pixels
   LEAN: 60, // Towards the pointer

@@ -1,10 +1,10 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import BackgroundCanvas from './components/BackgroundCanvas.vue'
-import BackgroundPanel from './components/BackgroundPanel.vue'
 import FirefliesCanvas from './components/FirefliesCanvas.vue'
+import FirefliesPanel from './components/FirefliesPanel.vue'
 import InfoPanel from './components/InfoPanel.vue'
-import SettingsPanel from './components/SettingsPanel.vue'
+import ScenePanel from './components/ScenePanel.vue'
 import SoundPanel from './components/SoundPanel.vue'
 import { useBackground } from './composables/useBackground.js'
 import { useEscapeKey } from './composables/useEscapeKey.js'
@@ -23,11 +23,15 @@ const selectedColors = computed(() => [settings.color])
 
 // --- Panels ---
 
-const openPanel = ref(null) // 'sound', 'background', 'settings', 'info' or null
+const openPanel = ref(null) // 'sound', 'scene', 'fireflies', 'info' or null
 const controls = ref(null)
 
 const togglePanel = (name) => {
   openPanel.value = openPanel.value === name ? null : name
+}
+
+const changeSetting = (key, value) => {
+  settings[key] = value
 }
 
 const closeOnOutsideClick = (e) => {
@@ -125,21 +129,21 @@ const dismissHint = () => {
     >
       <SoundPanel
         :is-open="openPanel === 'sound'"
-        :sound="settings.sound"
-        @toggle="togglePanel('sound')"
-        @change="(sound) => (settings.sound = sound)"
-      />
-      <BackgroundPanel
-        :is-open="openPanel === 'background'"
-        :background="settings.background"
-        @toggle="togglePanel('background')"
-        @change="(background) => (settings.background = background)"
-      />
-      <SettingsPanel
-        :is-open="openPanel === 'settings'"
         :settings="settings"
-        @toggle="togglePanel('settings')"
-        @change="(key, value) => (settings[key] = value)"
+        @toggle="togglePanel('sound')"
+        @change="changeSetting"
+      />
+      <ScenePanel
+        :is-open="openPanel === 'scene'"
+        :settings="settings"
+        @toggle="togglePanel('scene')"
+        @change="changeSetting"
+      />
+      <FirefliesPanel
+        :is-open="openPanel === 'fireflies'"
+        :settings="settings"
+        @toggle="togglePanel('fireflies')"
+        @change="changeSetting"
       />
       <InfoPanel
         :is-open="openPanel === 'info'"

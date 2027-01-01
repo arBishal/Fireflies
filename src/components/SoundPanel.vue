@@ -4,30 +4,35 @@ import { SOUNDS } from '../constants/constants.js'
 import ChoicePanel from './ChoicePanel.vue'
 
 defineProps({
-  sound: { type: String, required: true }, // One of SOUNDS
+  settings: { type: Object, required: true },
   isOpen: { type: Boolean, required: true },
 })
 
 const emit = defineEmits(['toggle', 'change'])
 
-const OPTIONS = [
-  { label: 'Field', value: SOUNDS.FIELD },
-  { label: 'Pond', value: SOUNDS.POND },
-  { label: 'None', value: SOUNDS.OFF },
+const GROUPS = [
+  {
+    key: 'sound',
+    label: 'Sound',
+    options: [
+      { label: 'Field', value: SOUNDS.FIELD },
+      { label: 'Pond', value: SOUNDS.POND },
+      { label: 'None', value: SOUNDS.OFF },
+    ],
+  },
 ]
 </script>
 
 <template>
   <ChoicePanel
     label="Sound"
-    setting="sound"
-    :options="OPTIONS"
-    :selected="sound"
+    :groups="GROUPS"
+    :settings="settings"
     :is-open="isOpen"
     @toggle="emit('toggle')"
-    @change="(value) => emit('change', value)"
+    @change="(key, value) => emit('change', key, value)"
   >
-    <SpeakerXMarkIcon v-if="sound === SOUNDS.OFF" class="size-7" />
+    <SpeakerXMarkIcon v-if="settings.sound === SOUNDS.OFF" class="size-7" />
     <SpeakerWaveIcon v-else class="size-7" />
   </ChoicePanel>
 </template>

@@ -12,11 +12,11 @@ There are no tests or linter. Verify with a build and by looking at it in the br
 
 ## Architecture
 
-- `App.vue` owns all state: settings (`useSettings`, saved to localStorage and validated on load), which panel is open, idle hiding (`useIdle`) and the hint for each mode. `SoundPanel`, `BackgroundPanel` (both built on `ChoicePanel`), `SettingsPanel` and `InfoPanel` only take props and emit.
+- `App.vue` owns all state: settings (`useSettings`, saved to localStorage and validated on load), which panel is open, idle hiding (`useIdle`) and the hint for each mode. `SoundPanel`, `ScenePanel` (mode and background; both built on `ChoicePanel`), `FirefliesPanel` and `InfoPanel` only take props and emit.
 - `--accent` is the current firefly color, set in `App.vue`. Interface styling uses it.
 - Speed, count and size settings are **indexes** into the `*_LEVELS` arrays in `constants/constants.js`, not values. Tuning numbers live there too. A new setting needs a default and a validator in `useSettings`.
 - `useSound` plays the chosen recording from `public/sounds/`. It must not create an `AudioContext` before the first interaction, or browsers block it.
-- `useBackground` (in `App.vue`) paints the chosen scene as pictures, back to front. The first goes to `BackgroundCanvas.vue`; the rest are trees that `FirefliesCanvas.vue` draws between the fireflies by depth (`useTrees`). It paints once in a worker (`rendering/backgroundWorker.js`), with a main-thread fallback. `rendering/paintMangrove.js` is seeded: any new or removed `random`/`range` call moves every tree after it.
+- `useBackground` (in `App.vue`) paints the chosen scene as pictures, back to front. The first goes to `BackgroundCanvas.vue`; the rest are trees that `FirefliesCanvas.vue` draws between the fireflies by depth (`useTrees`). It paints once in a worker (`rendering/backgroundWorker.js`), with a main-thread fallback. `rendering/paintMangrove.js` and `paintCanopy.js` are seeded: any new or removed `random`/`range` call moves every tree after it.
 - `FirefliesCanvas.vue` runs the rAF loop, using:
   - `useFireflies`: population, creation, reactions to setting changes and resizes
   - `useLife`: the Life board, created the first time it is needed
@@ -32,7 +32,7 @@ There are no tests or linter. Verify with a build and by looking at it in the br
 
 ## Interface
 
-The fireflies are the only bright thing on screen; the interface stays quiet and hides when idle. Aim for calm: soft glow, no decoration on controls. Nunito (Google Fonts) throughout. Touch targets are 44px. Put `motion-safe:` on anything that moves or scales; fades are fine.
+The fireflies are the only bright thing on screen; the interface stays quiet and hides when idle. Aim for calm: soft glow, no decoration on controls. Nunito (Google Fonts) throughout. Touch targets are 44px. Choice panels take their width from their content, so they need no change when an option is added. Put `motion-safe:` on anything that moves or scales; fades are fine.
 
 ## Gotchas
 

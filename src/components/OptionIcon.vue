@@ -72,10 +72,14 @@ const GLIDER = [
       />
     </template>
     <template v-else-if="setting === 'background'">
-      <!-- Mangrove: a tree on its spreading roots. Sky: a moon. -->
+      <!-- Mangrove: a tree on its spreading roots. Canopy: trunks rising to an opening. Sky: a moon. -->
       <path
         v-if="value === BACKGROUNDS.MANGROVE"
         d="M7 13a4 4 0 0 1-.8-7.9a6 6 0 0 1 11.6 0a4 4 0 0 1-.8 7.9zM12 9v12M12 15c-.5 3.5-4 2.5-5.5 6M12 15c.5 3.5 4 2.5 5.5 6"
+      />
+      <path
+        v-else-if="value === BACKGROUNDS.CANOPY"
+        d="M3 3l5.5 5.5M21 3l-5.5 5.5M3 21l5.5-5.5M21 21l-5.5-5.5M12 7a2.6 2.6 0 0 1 4.2 1.8a2.6 2.6 0 0 1 0 5.4a2.6 2.6 0 0 1-4.2 2.8a2.6 2.6 0 0 1-4.2-2.8a2.6 2.6 0 0 1 0-5.4a2.6 2.6 0 0 1 4.2-1.8z"
       />
       <path v-else d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
     </template>

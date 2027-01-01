@@ -101,7 +101,7 @@ The viewpoint also moves (`src/simulation/view.js`): it leans towards the pointe
 screenX = x + view.x * depth
 screenY = y + view.y * depth
 ```
-`x` and `y` themselves don't change. Attraction and scattering measure from the shifted position, so they match what you see. The mangrove's two nearest layers of trees have a depth too (`DEPTH_CONFIG.TREES`). They slide by the same rule and hide the fireflies behind them. Each covers over half the screen, so most fireflies are kept in front of them, or the scene would look empty.
+`x` and `y` themselves don't change. Attraction and scattering measure from the shifted position, so they match what you see. The two nearest layers of trees in Mangrove and Canopy have a depth too (`DEPTH_CONFIG.TREES`). They slide by the same rule and hide the fireflies behind them. Each covers over half the screen, so most fireflies are kept in front of them, or the scene would look empty.
 
 Life stays flat, in front of the trees, because shifting its cells would break up the shapes.
 
@@ -204,6 +204,16 @@ Each mode has its own fireflies. While switching, both are updated and drawn, wi
 - **Grain**: colors this dark have only a few shades between them, so smooth gradients show bands. `addGrain` hides these with a little random noise.
 
 Leaves have their own random sequence, so changing them never moves a tree. The canvas uses `willReadFrequently`, which paints on the CPU: this many shapes can crash the graphics process.
+
+### The Canopy
+`paintCanopy.js` paints treetops seen from the forest floor, in five layers from the highest leaves to the lowest. The lowest two go on see-through pictures of their own.
+
+- **Looking up**: every trunk points at one spot overhead (`OVERHEAD`). Something twice as far from that spot on screen is twice as close to us, so trunks widen towards the edge.
+- **Crowns** reach a little past their nearest neighbors, so only traces of sky show. Each is filled with bushy clumps of leaves (`bushes`): many in the high and middle layers, few in the nearest two.
+- **Trunks** are painted over the leaves of their own layer, because from below they are nearer. Only the top of each is hidden. Wood is darker than leaves, or the two would blur together.
+- **The opening**: lower layers stay further from the center (`open`), so the nearest leaves frame the view.
+
+Leaf color, grain and separate leaf randomness work as they do in the mangrove. Both use the leaf and limb shapes in `brush.js`.
 
 ---
 

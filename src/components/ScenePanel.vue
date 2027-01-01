@@ -1,30 +1,44 @@
 <script setup>
-import { BACKGROUNDS } from '../constants/constants.js'
+import { BACKGROUNDS, MODES } from '../constants/constants.js'
 import ChoicePanel from './ChoicePanel.vue'
 
 defineProps({
-  background: { type: String, required: true }, // One of BACKGROUNDS
+  settings: { type: Object, required: true },
   isOpen: { type: Boolean, required: true },
 })
 
 const emit = defineEmits(['toggle', 'change'])
 
-const OPTIONS = [
-  { label: 'Mangrove', value: BACKGROUNDS.MANGROVE },
-  { label: 'Sky', value: BACKGROUNDS.SKY },
-  { label: 'None', value: BACKGROUNDS.NONE },
+const GROUPS = [
+  {
+    key: 'mode',
+    label: 'Mode',
+    options: [
+      { label: 'Drift', value: MODES.DRIFT },
+      { label: 'Life', value: MODES.LIFE },
+    ],
+  },
+  {
+    key: 'background',
+    label: 'Background',
+    options: [
+      { label: 'Mangrove', value: BACKGROUNDS.MANGROVE },
+      { label: 'Canopy', value: BACKGROUNDS.CANOPY },
+      { label: 'Sky', value: BACKGROUNDS.SKY },
+      { label: 'None', value: BACKGROUNDS.NONE },
+    ],
+  },
 ]
 </script>
 
 <template>
   <ChoicePanel
-    label="Background"
-    setting="background"
-    :options="OPTIONS"
-    :selected="background"
+    label="Scene"
+    :groups="GROUPS"
+    :settings="settings"
     :is-open="isOpen"
     @toggle="emit('toggle')"
-    @change="(value) => emit('change', value)"
+    @change="(key, value) => emit('change', key, value)"
   >
     <!-- A moon over hills, drawn to match Heroicons -->
     <svg

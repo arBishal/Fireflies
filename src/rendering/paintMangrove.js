@@ -1,4 +1,5 @@
 import { DEPTH_CONFIG } from '../constants/constants.js'
+import { TAU, addLeaf, mix, paintLimb, seededRandom } from './brush.js'
 import { addGrain } from './grain.js'
 
 /*
@@ -13,12 +14,11 @@ const TREE_SEED = 77231
 const LEAF_SEED = 4099
 
 // Colors, as [red, green, blue]
-const MIST = [23, 38, 39]
-const SHADE = [2, 4, 6]
-const NEAR = [1, 2, 3]
-const BRIGHTNESS = 0.95
+const MIST = [21, 39, 34]
+const SHADE = [2, 5, 5]
+const NEAR = [1, 2, 2]
+const BRIGHTNESS = 1.05
 
-const TAU = Math.PI * 2
 const UP = -Math.PI / 2
 
 /*
@@ -120,13 +120,6 @@ const LAYERS = [
   },
 ]
 
-const seededRandom = (seed) => () => {
-  seed = (seed * 16807) % 2147483647
-  return (seed - 1) / 2147483646
-}
-
-const mix = (a, b, share) => a.map((value, i) => value + (b[i] - value) * share)
-
 const css = (color, alpha = 1) =>
   `rgba(${color.map((value) => Math.round(value * BRIGHTNESS))},${alpha})`
 
@@ -169,26 +162,13 @@ export const paintMangrove = (newCanvas, w, h, pixelRatio) => {
 
   // --- Leaves ---
 
-  // An oval leaf growing from (x, y). Adds to the current path.
-  const addLeaf = (x, y, size, angle) => {
-    const length = size * 3.6
-    const cos = Math.cos(angle)
-    const sin = Math.sin(angle)
-    const midX = x + cos * length * 0.5
-    const midY = y + sin * length * 0.5
-    const bulgeX = -sin * size * 1.15
-    const bulgeY = cos * size * 1.15
-    ctx.moveTo(x, y)
-    ctx.quadraticCurveTo(midX + bulgeX, midY + bulgeY, x + cos * length, y + sin * length)
-    ctx.quadraticCurveTo(midX - bulgeX, midY - bulgeY, x, y)
-  }
-
   // A few leaves fanning out from the end of a twig
   const addTuft = (x, y, size) => {
     const count = 5 + Math.floor(leafRandom() * 4)
     const facing = leafRange(-0.5, Math.PI + 0.5)
     for (let i = 0; i < count; i++) {
       addLeaf(
+        ctx,
         x + leafRange(-2, 2) * size,
         y + leafRange(-2, 2) * size,
         size * leafRange(0.55, 1.3),
@@ -216,25 +196,6 @@ export const paintMangrove = (newCanvas, w, h, pixelRatio) => {
   }
 
   // --- Wood ---
-
-  // A limb that tapers along its points
-  const paintLimb = (points, startWidth, endWidth) => {
-    const last = points.length - 1
-    const addEdge = (i, side) => {
-      const [ax, ay] = points[Math.max(i - 1, 0)]
-      const [bx, by] = points[Math.min(i + 1, last)]
-      const length = Math.hypot(bx - ax, by - ay) || 1
-      const radius = (startWidth + (endWidth - startWidth) * (i / last)) / 2
-      ctx.lineTo(
-        points[i][0] - ((by - ay) / length) * radius * side,
-        points[i][1] + ((bx - ax) / length) * radius * side,
-      )
-    }
-    ctx.beginPath()
-    for (let i = 0; i <= last; i++) addEdge(i, 1)
-    for (let i = last; i >= 0; i--) addEdge(i, -1)
-    ctx.fill()
-  }
 
   // Splits into thinner branches `depth` times. Adds [x, y, length] to tips wherever leaves grow.
   const paintBranch = (x, y, angle, length, width, depth, tips) => {
@@ -286,7 +247,7 @@ export const paintMangrove = (newCanvas, w, h, pixelRatio) => {
           y - width * 1.25 * (1 - t) ** 3 + width * (0.2 + 0.4 * (1 - Math.abs(side))) * t,
         ]
       })
-      paintLimb(points, width * 0.42, width * 0.05)
+      paintLimb(ctx, points, width * 0.42, width * 0.05)
     }
   }
 
@@ -331,7 +292,7 @@ export const paintMangrove = (newCanvas, w, h, pixelRatio) => {
       ctx.fill()
 
       ctx.fillStyle = color
-      paintLimb(points, width * 0.12 + 0.6, 0.6)
+      paintLimb(ctx, points, width * 0.12 + 0.6, 0.6)
     }
   }
 
@@ -384,6 +345,7 @@ export const paintMangrove = (newCanvas, w, h, pixelRatio) => {
       ]
       firstTrunkAt ??= trunkAt
       paintLimb(
+        ctx,
         Array.from({ length: 31 }, (_, k) => trunkAt(k / 30)),
         trunkWidth,
         trunkWidth * 0.5,
@@ -401,7 +363,7 @@ export const paintMangrove = (newCanvas, w, h, pixelRatio) => {
             forkY - (forkY + h * 0.05) * t,
           ]
         })
-        paintLimb(fork, trunkWidth * 0.6, trunkWidth * 0.25)
+        paintLimb(ctx, fork, trunkWidth * 0.6, trunkWidth * 0.25)
         if (layer.branches > 1) {
           const angle = UP + side * range(0.5, 1.1)
           paintBranch(...fork[6], angle, h * range(0.06, 0.1), trunkWidth * 0.18, 2, tips)
@@ -480,7 +442,7 @@ export const paintMangrove = (newCanvas, w, h, pixelRatio) => {
       }
     }
     ctx.fill()
-    paintLimb(spine, Math.max(1, length * 0.022), 0.5)
+    paintLimb(ctx, spine, Math.max(1, length * 0.022), 0.5)
   }
 
   // Golpata, the nipa palm: long fronds straight out of the mud
@@ -503,7 +465,7 @@ export const paintMangrove = (newCanvas, w, h, pixelRatio) => {
       const topX = x + range(-0.3, 0.3) * size
       const footX = x + range(-0.1, 0.1) * size
       const middle = [(footX + topX) / 2 + size * 0.02, (y + top) / 2]
-      paintLimb([[footX, y], middle, [topX, top]], size * 0.05, size * 0.045)
+      paintLimb(ctx, [[footX, y], middle, [topX, top]], size * 0.05, size * 0.045)
       for (let k = 0; k < 11; k++) {
         const angle = UP + ((k / 10) * 2 - 1) * 1.75 + range(-0.12, 0.12)
         paintFrond(topX, top, angle, size * range(0.36, 0.52), range(0.7, 1.3), 0.24)

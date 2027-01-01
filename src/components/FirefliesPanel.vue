@@ -1,7 +1,7 @@
 <script setup>
 import { useId } from 'vue'
 import { AdjustmentsHorizontalIcon } from '@heroicons/vue/24/outline'
-import { COLOR_OPTIONS, MODES } from '../constants/constants.js'
+import { COLOR_OPTIONS } from '../constants/constants.js'
 import ControlButton from './ControlButton.vue'
 import OptionIcon from './OptionIcon.vue'
 import PanelTransition from './PanelTransition.vue'
@@ -19,14 +19,6 @@ const panelId = useId()
 const levels = (...labels) => labels.map((label, value) => ({ label, value }))
 
 const ROWS = [
-  {
-    key: 'mode',
-    label: 'Mode',
-    options: [
-      { label: 'Drift', value: MODES.DRIFT },
-      { label: 'Life', value: MODES.LIFE },
-    ],
-  },
   { key: 'countLevel', label: 'Population', options: levels('Few', 'Some', 'Many') },
   { key: 'speedLevel', label: 'Speed', options: levels('Slow', 'Normal', 'Fast') },
   { key: 'sizeLevel', label: 'Size', options: levels('Small', 'Medium', 'Large') },
@@ -44,7 +36,7 @@ const optionClass = (isSelected) => [
 </script>
 
 <template>
-  <ControlButton label="Settings" :is-open="isOpen" :panel-id="panelId" @toggle="emit('toggle')">
+  <ControlButton label="Fireflies" :is-open="isOpen" :panel-id="panelId" @toggle="emit('toggle')">
     <AdjustmentsHorizontalIcon class="size-7" />
   </ControlButton>
 
@@ -53,8 +45,8 @@ const optionClass = (isSelected) => [
       v-if="isOpen"
       :id="panelId"
       role="group"
-      aria-label="Settings"
-      class="absolute top-full right-0 mt-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto w-[calc(100vw-2rem)] sm:w-72 origin-top-right space-y-1 rounded-md border border-neutral-100/15 bg-black/80 py-4 pr-4 pl-6 text-neutral-100 backdrop-blur-md"
+      aria-label="Fireflies"
+      class="absolute top-full right-0 mt-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto w-[calc(100vw-2rem)] sm:w-max origin-top-right space-y-1 rounded-md border border-neutral-100/15 bg-black/80 py-4 pr-4 pl-6 text-neutral-100 backdrop-blur-md"
     >
       <div
         v-for="row in ROWS"
@@ -63,7 +55,7 @@ const optionClass = (isSelected) => [
         :aria-label="row.label"
         class="flex items-center gap-1"
       >
-        <span class="flex-1 text-neutral-100/80" aria-hidden="true">{{ row.label }}</span>
+        <span class="flex-1 text-neutral-100/80 sm:pr-8" aria-hidden="true">{{ row.label }}</span>
         <label
           v-for="option in row.options"
           :key="option.value"

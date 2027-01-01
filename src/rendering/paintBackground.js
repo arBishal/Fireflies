@@ -1,4 +1,5 @@
 import { BACKGROUNDS, DEPTH_CONFIG } from '../constants/constants.js'
+import { paintCanopy } from './paintCanopy.js'
 import { paintMangrove } from './paintMangrove.js'
 import { paintNone } from './paintNone.js'
 import { paintSky } from './paintSky.js'
@@ -7,6 +8,7 @@ const PAINTERS = {
   [BACKGROUNDS.NONE]: paintNone,
   [BACKGROUNDS.SKY]: paintSky,
   [BACKGROUNDS.MANGROVE]: paintMangrove,
+  [BACKGROUNDS.CANOPY]: paintCanopy,
 }
 
 // Pictures reach this far past every edge of the screen, in CSS pixels, so they have room to

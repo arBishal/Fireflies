@@ -23,7 +23,7 @@ This is the root component. It holds the **Source of Truth** for the entire appl
 -   **Whether the controls are hidden**, and whether to show a mode's hint, which stays until the first click or tap in that mode.
 
 **How it connects:**
-It passes these values **down** to its children as **props** (read-only data). When the user picks an option in `SettingsPanel`, it emits an **event** back **up** to `App.vue`, which updates the setting.
+It passes these values **down** to its children as **props** (read-only data). When the user picks an option in a panel, it emits an **event** back **up** to `App.vue`, which updates the setting.
 
 The speed, count and size settings are *indexes* (0 = low, 1 = default, 2 = high) into the `*_LEVELS` arrays in `src/constants/constants.js`, which hold the real values.
 
@@ -42,16 +42,16 @@ This is where the magic happens. It doesn't use HTML elements for fireflies (whi
 -   **Modes**: In **Drift**, fireflies fly freely. In **Life**, they play Conway's Game of Life, and a click or tap releases a glider or spaceship instead of scattering. Switching fades one mode into the other over 1.5 seconds, and only visible modes are updated.
 
 ### 3. `BackgroundCanvas.vue` (The Scenery)
-A second canvas, behind the fireflies, showing the mangrove forest, the night sky or plain black. It is still, so it costs nothing per frame. The mangrove's nearest trees are not on it: `FirefliesCanvas` draws those, so fireflies can pass behind them. See [Background](#background).
+A second canvas, behind the fireflies, showing the mangrove forest, a canopy of treetops, the night sky or plain black. It is still, so it costs nothing per frame. The nearest trees are not on it: `FirefliesCanvas` draws those, so fireflies can pass behind them. See [Background](#background).
 
-### 4. `SettingsPanel.vue` (The Steering Wheel)
-A button that opens a panel of labelled choices.
--   It uses a **loop (`v-for`)** over a `ROWS` list to render every setting except sound and background. `OptionIcon.vue` draws each option as a picture, such as more dots, a bigger circle or a color swatch.
+### 4. `FirefliesPanel.vue` (The Steering Wheel)
+A button that opens a panel for how the fireflies look and move: population, speed, size and color.
+-   It uses a **loop (`v-for`)** over a `ROWS` list to render its settings. `OptionIcon.vue` draws each option as a picture, such as more dots, a bigger circle or a color swatch.
 -   Each row is a group of real radio inputs, visually hidden inside their labels. That gives arrow-key and screen-reader support for free.
 -   It emits a `change` event with the setting's name and new value.
 
-### 5. `SoundPanel.vue` and `BackgroundPanel.vue` (The Night)
-Two buttons, each opening a small panel with the choices for one setting. The speaker icon also shows whether sound is on. Both are built on `ChoicePanel.vue`, which holds the button, the panel and the radio inputs.
+### 5. `SoundPanel.vue` and `ScenePanel.vue` (The Night)
+Two buttons, each opening a panel of named choices. Scene holds the mode and the background. The speaker icon also shows whether sound is on. Both are built on `ChoicePanel.vue`, which holds the button, the panel and the radio inputs, in one or more groups. The panel is as wide as its choices need, or the full width on phones.
 
 ### 6. `InfoPanel.vue` (The Story)
 A button that opens a short note about the project. It fetches the repo's star count from the GitHub API the first time it is opened.
@@ -87,7 +87,8 @@ These parts are plain JavaScript with no Vue in them:
 -   **`src/simulation/view.js`**: The viewpoint, whose movement creates the parallax.
 -   **`src/simulation/life.js`**: The Game of Life board and its rules.
 -   **`src/rendering/drawFireflies.js`**: Draws the fireflies and their glow onto the canvas.
--   **`src/rendering/paintMangrove.js`**, **`paintSky.js`** and **`paintNone.js`**: Paint the backgrounds.
+-   **`src/rendering/paintMangrove.js`**, **`paintCanopy.js`**, **`paintSky.js`** and **`paintNone.js`**: Paint the backgrounds.
+-   **`src/rendering/brush.js`**: Leaf and limb shapes shared by the two forests.
 
 The firefly array is deliberately **not** reactive. It changes on every frame and only the canvas reads it, so having Vue track it would cost time for no benefit.
 
@@ -95,16 +96,16 @@ The firefly array is deliberately **not** reactive. It changes on every frame an
 
 ## Background
 
-The backgrounds are drawn by code, so there are no images to download. The mangrove forest is modelled on the Sundarbans and seen by a firefly at mid-height: near trunks pass right through the view, and only far trees show the ground.
+The backgrounds are drawn by code, so there are no images to download. The mangrove forest is modelled on the Sundarbans and seen by a firefly at mid-height: near trunks pass right through the view, and only far trees show the ground. The canopy is what you would see lying on the forest floor, with trunks rising into dense leaves.
 
--   **Painting**: The forest has thousands of leaves and can take a second or two. A [web worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API) (`src/rendering/backgroundWorker.js`) paints it off the main thread, so the fireflies move from the start. Browsers that can't do this paint it on the main thread, with a short pause.
--   **Layers**: A background is one or more pictures. The first is solid. The mangrove has two more, see-through, each with a `depth` among the fireflies. On every frame, fireflies and trees are drawn from far to near.
+-   **Painting**: Each forest has thousands of leaves and can take a second or two. A [web worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API) (`src/rendering/backgroundWorker.js`) paints it off the main thread, so the fireflies move from the start. Browsers that can't do this paint it on the main thread, with a short pause.
+-   **Layers**: A background is one or more pictures. The first is solid. The mangrove and the canopy have two more, see-through, each with a `depth` among the fireflies. On every frame, fireflies and trees are drawn from far to near.
 -   **Room to slide**: Pictures reach a little past the screen (`OVERSCAN`), so moving trees never show an edge.
 -   **Fading**: Each finished picture fades in over the one before it.
 -   **Resizing**: The picture is stretched to cover the window until a new one is ready. Small height changes are ignored, because phones make them whenever their toolbars come and go.
 -   **Same forest every time**: Everything is placed at random, but from a fixed seed, so a screen size always gets the same trees.
 
-How the forest is drawn is covered in the [internals guide](./PHYSICS_&_CANVAS_INTERNALS.md). To add a background, add it to `BACKGROUNDS`, `PAINTERS` in `paintBackground.js`, `BackgroundPanel.vue` and `OptionIcon.vue`.
+How the forests are drawn is covered in the [internals guide](./PHYSICS_&_CANVAS_INTERNALS.md). To add a background, add it to `BACKGROUNDS`, `PAINTERS` in `paintBackground.js`, `ScenePanel.vue` and `OptionIcon.vue`.
 
 ---
 
